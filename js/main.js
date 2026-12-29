@@ -5,7 +5,7 @@ import { Character, buildViewmodel, TEAM, cadence } from './models.js';
 import { makeBody, moveBody, eyeY, dirOf, rayMap, rayPlayer, rayDome, losClear, headAt } from './physics.js';
 import { WEAPONS, LIFE, ARMOR, damageOf, spreadOf } from './weapons.js';
 import { FX } from './fx.js';
-import { SKINS } from './bibi.js';
+import { SKINS } from './heroes.js';
 import { Dome, Rocket, DOME_T, BLAST, KILLS } from './abilities.js';
 import * as snd from './audio.js';
 import { Link, Remote, newCode, inClaude } from './net.js';
@@ -60,7 +60,7 @@ function enter(phase, dur, x = {}) { Object.assign(M, x); M.phase = phase; M.end
 function startRound(first) { if (first) { M.score = [0, 0]; M.round = 0; me.k = me.d = 0; reMe = reOpp = false; } deathAt = 0; enter('pre', first ? 7000 : PRE, { rid: M.rid + 1, round: M.round + 1, winner: -1 }); }
 function onPhase() {
   const p = M.phase; $('chat').classList.toggle('over', p === 'over'); $('round').textContent = 'Round ' + M.round; $('scR').textContent = M.score[0]; $('scB').textContent = M.score[1];
-  if (p === 'pre') { $('over').hidden = true; if (M.round === 1) { me.k = me.d = me.ult = 0; reMe = reOpp = false; } respawn(); lastBeep = 0; big('Round ' + M.round, '1–4 weapons,  Z Iron Dome,  X RPG'); }
+  if (p === 'pre') { $('over').hidden = true; if (M.round === 1) { me.k = me.d = me.ult = 0; reMe = reOpp = false; } respawn(); lastBeep = 0; big('Round ' + M.round, '1–4 weapons,  Z shield,  X RPG'); }
   if (p === 'live') { snd.beep(true); big('Fight!', '', 900); }
   if (p === 'end') { const w = M.winner; big(w === 2 ? 'Round draw' : w === me.team ? 'Round won' : 'Round lost', `${M.score[0]} : ${M.score[1]}`); if (w !== 2) snd.result(w === me.team); }
   if (p === 'over') { const win = M.score[me.team] > M.score[1 - me.team]; big('', ''); $('oT').textContent = win ? 'Victory' : 'Defeat'; $('oS').textContent = `${names[0]} ${M.score[0]} : ${M.score[1]} ${names[1]}`; $('oD').textContent = `Your kills: ${me.k}, deaths: ${me.d}`; $('bRe').textContent = 'Rematch'; $('bRe').disabled = false; $('pause').hidden = true; $('over').hidden = false; release(); }

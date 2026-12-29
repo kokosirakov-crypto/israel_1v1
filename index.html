@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Israel 1v1</title>
-<meta name="claude:search" content="Israel 1v1: a browser 3D first-person shooter for two players. Red against blue in a small mirrored arena with crates and lamps, four weapons, a scope, time of day and FPS settings. One player creates a game and sends the link, the other joins. Training against a bot included.">
+<title>Test Game</title>
+<meta name="claude:search" content="Test Game: a browser 3D first-person shooter for two players. Red against blue in a small mirrored arena with crates and lamps, four weapons, a scope, time of day and FPS settings. One player creates a game and sends the link, the other joins. Training against a bot included.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400;900&family=Sofia+Sans:wght@400;600;700&display=swap">
-<link rel="icon" type="image/svg+xml" href="img/flag.svg"><link rel="alternate icon" type="image/png" href="img/flag.png"><link rel="apple-touch-icon" href="img/flag.png">
+<link rel="icon" type="image/svg+xml" href="img/logo.svg"><link rel="alternate icon" type="image/png" href="img/logo.png"><link rel="apple-touch-icon" href="img/logo.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="menu">
@@ -25,14 +25,14 @@
     <div class="st a"><img src="img/shield.svg" alt="Shield"><b id="arm">100</b><div class="bar"><i id="armbar"></i></div></div>
     <div class="st h"><img src="img/heart.svg" alt="Health"><b id="hp">100</b><div class="bar"><i id="hpbar"></i></div></div>
   </div>
-  <div id="abil"><div id="abZ" class="ready"><img src="img/dome.svg" alt="Iron Dome"><b id="zT">Z</b></div><div id="abX" class="used"><img src="img/rocket.svg" alt="RPG"><b>X</b><span id="pips"><i></i><i></i></span></div></div>
+  <div id="abil"><div id="abZ" class="ready"><img src="img/dome.svg" alt="Shield ability"><b id="zT">Z</b></div><div id="abX" class="used"><img src="img/rocket.svg" alt="RPG"><b>X</b><span id="pips"><i></i><i></i></span></div></div>
   <div id="ammo"><b id="mag">25</b><span id="res">75</span></div>
   <ol id="guns"></ol>
   <div id="note"></div>
 </div>
 
 <main id="home"><div class="sheet"><section class="paper">
-  <h1><img src="img/flag.svg" alt="">Israel <span>1v1</span></h1>
+  <h1><img src="img/logo.svg" alt="">Test <span>Game</span></h1>
   <div id="pMain">
     <label class="who">Playing as <input id="name" maxlength="14" autocomplete="off" placeholder="Player" spellcheck="false"></label>
     <div class="pick" role="group" aria-label="Your hero"></div>
@@ -44,7 +44,7 @@
     <div class="sub" id="s3" hidden><div class="seg" id="bot" role="group" aria-label="Bot level"></div><button id="bBot" class="go">Start</button></div>
     <button class="mi" id="bSet">Settings</button>
     <button class="mi" aria-expanded="false" aria-controls="keys">Controls</button>
-    <dl class="sub" id="keys" hidden><div><dt>Z</dt><dd>Iron Dome, once a round</dd></div><div><dt>X</dt><dd>RPG, every 2 kills</dd></div><div><dt>W A S D</dt><dd>move</dd></div><div><dt>Shift</dt><dd>walk quietly</dd></div><div><dt>Ctrl / C</dt><dd>crouch</dd></div><div><dt>Space</dt><dd>jump</dd></div><div><dt>1 2 3 4</dt><dd>weapons</dd></div><div><dt>Right click</dt><dd>scope</dd></div><div><dt>R</dt><dd>reload</dd></div><div><dt>N</dt><dd>day / night</dd></div><div><dt>Enter</dt><dd>chat</dd></div></dl>
+    <dl class="sub" id="keys" hidden><div><dt>Z</dt><dd>shield, once a round</dd></div><div><dt>X</dt><dd>RPG, every 2 kills</dd></div><div><dt>W A S D</dt><dd>move</dd></div><div><dt>Shift</dt><dd>walk quietly</dd></div><div><dt>Ctrl / C</dt><dd>crouch</dd></div><div><dt>Space</dt><dd>jump</dd></div><div><dt>1 2 3 4</dt><dd>weapons</dd></div><div><dt>Right click</dt><dd>scope</dd></div><div><dt>R</dt><dd>reload</dd></div><div><dt>N</dt><dd>day / night</dd></div><div><dt>Enter</dt><dd>chat</dd></div></dl>
   </div>
   <div id="pWait" hidden>
     <h2 id="wT">Send the link to a friend</h2>
@@ -65,7 +65,7 @@
   <div class="foot"><button id="bResume" class="go red">Resume</button><button id="bFull2" class="line">Fullscreen</button><button id="bLeave" class="line">Leave</button></div>
 </div></div>
 <div id="over" hidden><div class="card"><h2 id="oT"></h2><p id="oS"></p><p id="oD"></p><div class="foot"><button id="bRe" class="go red">Rematch</button><button id="bOut" class="line">Menu</button></div></div></div>
-<div id="load"><b>Israel 1v1</b><span>Loading…</span></div>
+<div id="load"><b>Test Game</b><span>Loading…</span></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

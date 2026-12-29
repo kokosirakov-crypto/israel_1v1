@@ -1,23 +1,14 @@
-// Трите героя: карикатурен Бенямин Нетаняху в тъмносин костюм и Palm Beach Pete с обърната шапка, авиаторски очила и тениска с яка; Чарли Чаплин без шапка. Главата и сакото са изваяни с формули, лицето е нарисувано в canvas.
+// Трите героя: Bob (костюм), Stu (обърната шапка и тениска с яка), Lee (къдрици, мустак и папийонка). Главите и дрехите са изваяни с формули, лицата са нарисувани в canvas.
 import * as THREE from './vendor/three.module.min.js';
 
 export const SKINS = [
-  { name: 'Bibi', skin: '#dba583', suit: '#1d2a49', lap: '#26365c', seam: '#0f172b', pin: true, jaw: .1, chin: .07, nose: 1, fold: 1, neck: 1 },
-  { name: 'Pete', skin: '#d2936c', suit: ['#ee8a88', '#9cc6ef'], legs: '#cbb88f', polo: true, jaw: .085, chin: .13, nose: 1.02, fold: .9, neck: 1 },   // suit: цветът на тениската за всеки отбор
-  { name: 'Chaplin', skin: '#eedccf', suit: '#1c1b1f', lap: '#2b2a30', seam: '#0b0a0d', legs: '#57534c', jaw: .055, chin: .06, nose: .8, fold: .2, neck: .92 },
+  { name: 'Bob', skin: '#dba583', suit: '#1d2a49', lap: '#26365c', seam: '#0f172b', jaw: .1, chin: .07, nose: 1, fold: 1, neck: 1 },
+  { name: 'Stu', skin: '#d2936c', suit: ['#ee8a88', '#9cc6ef'], legs: '#cbb88f', polo: true, jaw: .085, chin: .13, nose: 1.02, fold: .9, neck: 1 },   // suit: цветът на тениската за всеки отбор
+  { name: 'Lee', skin: '#eedccf', suit: '#1c1b1f', lap: '#2b2a30', seam: '#0b0a0d', legs: '#57534c', jaw: .055, chin: .06, nose: .8, fold: .2, neck: .92 },
 ];
 let K = SKINS[0];   // по кой герой се вае в момента
 const V = (x, y, z) => new THREE.Vector3(x, y, z), sq = x => x * x, bump = (x, w) => Math.exp(-sq(x / w)), smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const std = (color, rough = .7, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...o });
-
-/* Знамето: 220×160, като в img/flag.svg. kind 'tube' е завъртяно за цилиндър */
-const flags = {};
-export function flagTex(kind = 'flat') {
-  if (flags[kind]) return flags[kind]; const c = document.createElement('canvas'), g = c.getContext('2d'), K = 2.4; c.width = kind === 'tube' ? 768 : 528; c.height = kind === 'tube' ? 528 : 384;
-  const draw = () => { g.fillStyle = '#fff'; g.fillRect(0, 0, 220, 160); g.fillStyle = g.strokeStyle = '#0038b8'; g.fillRect(0, 15, 220, 25); g.fillRect(0, 120, 220, 25); g.lineWidth = 5.5; g.lineJoin = 'miter'; for (const s of [1, -1]) { g.beginPath(); for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 - s * Math.PI / 2; g.lineTo(110 + Math.cos(a) * 27.8, 80 + Math.sin(a) * 27.8); } g.closePath(); g.stroke(); } };
-  if (kind === 'tube') for (const k of [0, 1]) { g.save(); g.translate(k * 384, k ? 0 : 528); g.rotate(k ? Math.PI / 2 : -Math.PI / 2); if (k) g.translate(0, -384); g.scale(K, K); draw(); g.restore(); } else { g.scale(K, K); draw(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (kind === 'tube') { t.wrapT = THREE.RepeatWrapping; t.repeat.y = 2; } return flags[kind] = t;
-}
 
 /* ---------- глава: единична сфера, изваяна по посока (x, y, z); лицето гледа към -Z ---------- */
 function radius(x, y, z) {
@@ -42,15 +33,15 @@ function sculpt(f, w = 96, h = 72) {   // шевът е на тила
   return g;
 }
 const faceT = []; function faceTex() {
-  const id = SKINS.indexOf(K), pete = id === 1, chap = id === 2; if (faceT[id]) return faceT[id]; const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.fillStyle = K.skin; g.fillRect(0, 0, S, S);
+  const id = SKINS.indexOf(K), stu = id === 1, lee = id === 2; if (faceT[id]) return faceT[id]; const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.fillStyle = K.skin; g.fillRect(0, 0, S, S);
   const P = (x, y) => [S * (.5 - Math.atan2(x, Math.sqrt(Math.max(1e-4, 1 - x * x - y * y))) / (2 * Math.PI)), S * Math.acos(y) / Math.PI];
   const soft = (x, y, r, col, sy = 1) => { const [u, v] = P(x, y); g.save(); g.translate(u, v); g.scale(1, sy); const q = g.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, col); q.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); g.fillStyle = q; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); };
   const line = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y], i) => { const q = P(x, y); i ? g.lineTo(...q) : g.moveTo(...q); }); g.stroke(); };
   const arc = (f, a, b, n = 14) => Array.from({ length: n + 1 }, (_, i) => f(a + (b - a) * i / n));
   for (const s of [-1, 1]) { soft(s * .5, -.2, 90, 'rgba(206,110,86,.38)'); soft(s * .33, .1, 62, 'rgba(128,72,58,.5)', .75); soft(s * .34, -.05, 46, 'rgba(150,88,74,.38)', .5); soft(s * .6, -.62, 80, 'rgba(120,96,88,.22)'); }
   soft(0, -.17, 44, 'rgba(208,112,90,.4)'); soft(0, -.62, 70, 'rgba(130,100,92,.25)');
-  if (!chap) for (const [y, w] of [[.5, .36], [.6, .32], [.41, .26]]) line(arc(x => [x, y + Math.cos(x * 7) * .012], -w, w), 3.5, 'rgba(140,84,66,.42)');       // бръчки на челото
-  if (chap) for (const s of [-1, 1]) {   // грим от немите филми
+  if (!lee) for (const [y, w] of [[.5, .36], [.6, .32], [.41, .26]]) line(arc(x => [x, y + Math.cos(x * 7) * .012], -w, w), 3.5, 'rgba(140,84,66,.42)');       // бръчки на челото
+  if (lee) for (const s of [-1, 1]) {   // грим от немите филми
     soft(s * .325, .1, 74, 'rgba(20,14,14,.62)', .72); line(arc(t => [s * (.325 + Math.cos(t) * .17), .1 + Math.sin(t) * .075], 0, Math.PI * 2, 30), 7, 'rgba(18,12,12,.9)'); line([[s * .48, .1], [s * .57, .13]], 6, 'rgba(18,12,12,.85)'); line(arc(t => [s * (.31 + Math.sin(t * Math.PI) * .03), -.38 - t * .13], 0, 1), 4, 'rgba(150,105,95,.4)'); soft(s * .46, -.24, 70, 'rgba(226,130,120,.4)');
   } else for (const s of [-1, 1]) {
     line(arc(t => [s * (.17 + t * .24 - t * t * .02), -.17 - t * .42], 0, 1), 6, 'rgba(140,78,62,.55)');                                               // гънки нос–уста
@@ -59,8 +50,8 @@ const faceT = []; function faceTex() {
     line([[s * .05, .24], [s * .06, .36]], 3.5, 'rgba(140,84,66,.45)'); soft(s * .075, -.265, 11, 'rgba(80,36,30,.8)', .6);
     line(arc(t => [s * (.34 + t * .06), -.6 - t * .14], 0, 1), 4, 'rgba(140,84,70,.4)');
   }
-  g.fillStyle = pete ? '#b5604f' : chap ? '#a5383a' : '#b9685c'; g.beginPath(); [...arc(x => [x, -.455 + x * x * .3 + (.27 - Math.abs(x)) * .13 - bump(x, .04) * .008], -.27, .27), ...arc(x => [-x, -.455 + x * x * .3 - Math.sqrt(Math.max(0, 1 - sq(x / .27))) * .055], -.27, .27)].forEach(([x, y], i) => { const q = P(x, y); i ? g.lineTo(...q) : g.moveTo(...q); }); g.fill();
-  if (pete) {   // широка усмивка
+  g.fillStyle = stu ? '#b5604f' : lee ? '#a5383a' : '#b9685c'; g.beginPath(); [...arc(x => [x, -.455 + x * x * .3 + (.27 - Math.abs(x)) * .13 - bump(x, .04) * .008], -.27, .27), ...arc(x => [-x, -.455 + x * x * .3 - Math.sqrt(Math.max(0, 1 - sq(x / .27))) * .055], -.27, .27)].forEach(([x, y], i) => { const q = P(x, y); i ? g.lineTo(...q) : g.moveTo(...q); }); g.fill();
+  if (stu) {   // широка усмивка
     g.fillStyle = '#f7f4ec'; g.beginPath(); [...arc(x => [x, -.43 + x * x * .6], -.27, .27), ...arc(x => [-x, -.43 + x * x * .6 - (1 - sq(x / .27)) * .075], -.27, .27)].forEach(([x, y], i) => { const q = P(x, y); i ? g.lineTo(...q) : g.moveTo(...q); }); g.fill();
     line(arc(x => [x, -.43 + x * x * .6], -.32, .32), 4, '#7a372e'); line(arc(x => [x, -.43 + x * x * .6 - (1 - sq(x / .27)) * .075], -.27, .27), 3, '#7a372e'); g.globalAlpha = .35; for (let k = -3; k <= 3; k++) line([[k * .06, -.435 + k * k * .002], [k * .06, -.49 + k * k * .005]], 2, '#a59a8c'); g.globalAlpha = 1;
   } else line(arc(x => [x, -.455 + x * x * .3], -.29, .29), 5, '#6d2f2b');
@@ -147,7 +138,7 @@ function pelvis(col, rim, top = -.045) {   // панталон и колан п�
   const g = new THREE.Group(), loft = (ys, k, m) => { const p = [], ix = [], n = 40; ys.forEach((y, j) => { const [w, d, z] = ring(y); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), e = 2 / N; p.push(Math.sign(c) * Math.abs(c) ** e * w * k, y, z + Math.sign(s) * Math.abs(s) ** e * d * k); if (j) { const q = (j - 1) * n + i, r = (j - 1) * n + (i + 1) % n; ix.push(q, q + n, r, r, q + n, r + n); } } }); const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setIndex(ix); G.computeVertexNormals(); const q = new THREE.Mesh(G, m); q.castShadow = true; g.add(q); };
   loft([-.19, -.15, -.1, top], 1.035, rim(std(col, .9, { side: THREE.DoubleSide }))); loft([top - .034, top - .002], 1.05, std('#3a2417', .5, { side: THREE.DoubleSide })); const b = new THREE.Mesh(new THREE.BoxGeometry(.04, .036, .008), std('#d9b45a', .3, { metalness: .7 })); b.position.set(0, top - .018, front(0, top) - .01); g.add(b); return g;
 }
-function buildChaplin(tie, rim) {
+function buildTailcoat(tie, rim) {
   const g = new THREE.Group(), D = { side: THREE.DoubleSide }, suit = rim(std(K.suit, .9, D)), lap = rim(std(K.lap, .75, D)), seam = std(K.seam, .9, D), shirt = rim(std('#f4f2ec', .8, D)), vest = rim(std(new THREE.Color(tie).multiplyScalar(.8), .7, D)), bow = std(tie, .5, D), add = (geom, m) => { const q = new THREE.Mesh(geom, m); q.castShadow = q.receiveShadow = true; g.add(q); return q; };
   add(torso(), suit); g.add(pelvis(K.legs, rim, -.06)); const Y = .2, v = y => Math.min(.003 + .085 * Math.pow(Math.max(0, (y - Y) / .35), .8), ring(y)[0] * .62), vv = y => Math.max(0, (y - .33) * .34);
   add(patch(y => -v(y), v, Y, .553, .0055, 26, 12), vest); add(patch(y => -Math.min(vv(y), v(y)), y => Math.min(vv(y), v(y)), .33, .553, .0085, 16, 8), shirt);
@@ -162,9 +153,9 @@ function buildChaplin(tie, rim) {
   const pts = [V(-.255, -.62, .06), V(-.24, -.2, .05), V(-.232, -.02, .045)]; for (let i = 0; i <= 10; i++) { const t = i / 10 * Math.PI; pts.push(V(-.2 - Math.cos(t) * .033, .02 + Math.sin(t) * .035, .045)); } add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 70, .0085, 8), std('#8a5a2c', .45));   // бастунчето виси на колана
   return g;
 }
-let badgeT; function badgeTex() {   // значка от кампанията му за кмет
-  if (badgeT) return badgeT; const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 256; g.fillStyle = '#0b3a8f'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#fff'; g.fillRect(0, 84, 256, 88); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 78px Arial'; g.fillText('VOTE', 128, 50, 150); g.fillStyle = '#d0202c'; g.fillText('PETE', 128, 130, 210);
-  g.fillStyle = '#fff'; g.font = '900 44px Arial'; g.fillText('MAYOR', 128, 206, 140); badgeT = new THREE.CanvasTexture(c); badgeT.colorSpace = THREE.SRGBColorSpace; badgeT.anisotropy = 4; badgeT.center.set(.5, .5); return badgeT;
+let badgeT; function badgeTex() {   // значка на тениската
+  if (badgeT) return badgeT; const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 256; g.fillStyle = '#0b3a8f'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#fff'; g.fillRect(0, 84, 256, 88); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 78px Arial'; g.fillText('TEAM', 128, 50, 150); g.fillStyle = '#d0202c'; g.fillText('STU', 128, 130, 210);
+  g.fillStyle = '#fff'; g.font = '900 44px Arial'; g.fillText('No. 1', 128, 206, 140); badgeT = new THREE.CanvasTexture(c); badgeT.colorSpace = THREE.SRGBColorSpace; badgeT.anisotropy = 4; badgeT.center.set(.5, .5); return badgeT;
 }
 function buildPolo(team, rim) {
   const g = new THREE.Group(), D = { side: THREE.DoubleSide }, col = K.suit[team], cloth = rim(std(col, .9, D)), coll = rim(std(new THREE.Color(col).lerp(new THREE.Color('#fff'), .28), .85, D)), dark = std(new THREE.Color(col).multiplyScalar(.72), .9, D), add = (geom, m) => { const q = new THREE.Mesh(geom, m); q.castShadow = q.receiveShadow = true; g.add(q); return q; };
@@ -176,7 +167,7 @@ function buildPolo(team, rim) {
   const b = add(new THREE.CylinderGeometry(.03, .03, .006, 32).rotateX(Math.PI / 2).rotateZ(Math.PI / 2), [std('#0b3a8f', .4), std('#fff', .4), std('#ffffff', .35, { map: badgeTex() })]); b.position.set(-.115, .375, front(-.115, .375) - .004); b.rotation.y = .12; return g;
 }
 export function buildSuit(tie, rim = m => m, id = 0, team = 0) {
-  K = SKINS[id]; if (K.polo) return buildPolo(team, rim); if (id === 2) return buildChaplin(tie, rim);
+  K = SKINS[id]; if (K.polo) return buildPolo(team, rim); if (id === 2) return buildTailcoat(tie, rim);
   const g = new THREE.Group(), D = { side: THREE.DoubleSide }, suit = rim(std(K.suit, .85, D)), lap = rim(std(K.lap, .7, D)), seam = std(K.seam, .9, D), shirt = rim(std('#f3f4f6', .75, D)), tm = rim(std(tie, .5, D)), td = std(new THREE.Color(tie).multiplyScalar(.62), .5, D);
   const add = (geom, m) => { const q = new THREE.Mesh(geom, m); q.castShadow = q.receiveShadow = true; g.add(q); return q; };
   const Y = .19, v = y => Math.min(.002 + .082 * Math.pow(Math.max(0, (y - Y) / .37), .85), ring(y)[0] * .62);
@@ -195,6 +186,5 @@ export function buildSuit(tie, rim = m => m, id = 0, team = 0) {
   add(patch(() => -.0015, () => .0015, -.165, Y, .002, 14, 1), seam);
   for (const y of [.15, .05]) { const b = add(new THREE.CylinderGeometry(.0095, .0095, .006, 14).rotateX(Math.PI / 2), seam); b.position.set(.012, y, front(.012, y) - .004); }
   add(patch(() => -.165, () => -.108, .335, .357, .0045, 3, 5), shirt);                                                                     // кърпичка
-  add(patch(() => -.108, () => -.078, .398, .42, .0165, 2, 3), new THREE.MeshStandardMaterial({ map: flagTex(), roughness: .4, side: THREE.DoubleSide }));
   return g;
 }

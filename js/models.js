@@ -1,7 +1,7 @@
 // Моделите на оръжията и на героите: сглобени от прости форми, без външни файлове.
 import * as THREE from './vendor/three.module.min.js';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
-import { flagTex, buildHead, buildSuit, SKINS } from './bibi.js';
+import { buildHead, buildSuit, SKINS } from './heroes.js';
 
 export const cadence = v => 3 + v * 1.2;   // ход на краката (рад/с, една крачка е π); по него вървят и звуците на стъпките
 export const TEAM = [{ name: 'Red', main: '#e2313c', dark: '#7d1822', glow: '#ff7a6b' }, { name: 'Blue', main: '#2a6ff0', dark: '#163a86', glow: '#6fc3ff' }];
@@ -71,19 +71,17 @@ function knife(acc) {
   put(g, geo, st);
   return { g, mag: null, gripL: null, muzzle: [0, 0, -.3], sight: 0, dist: .4, hip: [.17, -.15, -.36] };
 }
-function rpg() {   // тръба на рамото, ракета отпред и знамето на Израел върху нея
-  const g = new THREE.Group(), od = std('#5d6548', .75, .05), dk = G.dark(), wd = std('#8a5a33', .7, 0), wh = std('#f4f6fa', .5, .05), bl = std('#0038b8', .5, .05);
+function rpg() {   // тръба на рамото, ракета отпред
+  const g = new THREE.Group(), od = std('#5d6548', .75, .05), dk = G.dark(), wd = std('#8a5a33', .7, 0);
   put(g, rb(.034, .11, .046, .012), wd, 0, -.05, .014, .28); put(g, rb(.03, .09, .04, .01), wd, 0, -.03, -.26, .1);
   put(g, tube(.034, .95), od, 0, .085, .05); put(g, tube(.07, .12, .036), od, 0, .085, .57); put(g, tube(.042, .16), wd, 0, .085, .3);
-  put(g, new THREE.CylinderGeometry(.0465, .0465, .48, 28, 1, true).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: flagTex('tube'), roughness: .55 }), 0, .085, -.09);
+  put(g, tube(.044, .3), od, 0, .085, -.18); put(g, tube(.0452, .02), std('#e0b83a', .6, 0), 0, .085, -.29);
   for (const z of [-.335, .155]) put(g, tube(.049, .014), dk, 0, .085, z);
-  put(g, rb(.014, .06, .02, .003), dk, 0, .145, .1); put(g, new THREE.CylinderGeometry(.0045, .0045, .25, 8), wd, 0, .235, -.35);
-  const cloth = new THREE.PlaneGeometry(.21, .1527, 14, 4), p = cloth.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) + .105; p.setXYZ(i, x + .004, p.getY(i) - x * .08, Math.sin(x * 34) * .012 * Math.min(1, x * 12)); } cloth.computeVertexNormals();
-  put(g, cloth, new THREE.MeshStandardMaterial({ map: flagTex(), roughness: .9, side: THREE.DoubleSide }), 0, .28, -.35);   // знаменце на прът
-  const mag = new THREE.Group(); mag.add(rocketMesh(wh, bl, dk)); mag.position.set(0, .085, -.52); g.add(mag);
+  put(g, rb(.014, .06, .02, .003), dk, 0, .145, .1);
+  const mag = new THREE.Group(); mag.add(rocketMesh()); mag.position.set(0, .085, -.52); g.add(mag);
   return { g, mag: null, rocket: mag, gripL: [0, -.05, -.26], muzzle: [0, .085, -.75], sight: .16, dist: .3, hip: [.13, -.215, -.6] };
 }
-export function rocketMesh(wh = std('#f4f6fa', .5, .05), bl = std('#0038b8', .5, .05), dk = G.dark()) {   // носът сочи към -Z
+export function rocketMesh(wh = std('#5d6548', .6, .05), bl = std('#e0b83a', .5, .05), dk = G.dark()) {   // носът сочи към -Z
   const g = new THREE.Group(); put(g, tube(.02, .2), dk, 0, 0, .08); put(g, tube(.03, .07, .056), wh, 0, 0, -.035); put(g, tube(.056, .05), bl, 0, 0, -.095); put(g, tube(.056, .03), wh, 0, 0, -.135); put(g, tube(.056, .15, .008), wh, 0, 0, -.225); put(g, tube(.0305, .03, .0185), bl, 0, 0, -.265);
   for (let i = 0; i < 4; i++) { const f = put(g, rb(.004, .07, .06, .002), bl, 0, 0, .16); f.rotation.z = i * Math.PI / 2; f.translateY(.04); } return g;
 }
@@ -130,7 +128,7 @@ export function buildViewmodel(team) {
     const mz = new THREE.Object3D(); mz.position.set(...w.muzzle); h.add(mz);
     guns.push({ ...w, holder: h, left, muzzleObj: mz });
   }
-  return { root, guns, setSkin(id) { const k = SKINS[id]; slv.color.set(k.polo ? k.skin : k.suit); glove.color.set(k.skin); links.forEach(l => { l.visible = !k.polo; }); } };   // Pete е с къси ръкави и накитник
+  return { root, guns, setSkin(id) { const k = SKINS[id]; slv.color.set(k.polo ? k.skin : k.suit); glove.color.set(k.skin); links.forEach(l => { l.visible = !k.polo; }); } };   // Stu е с къси ръкави и накитник
 }
 
 /* Герой */

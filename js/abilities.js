@@ -1,4 +1,4 @@
-// Способности: Iron Dome (купол с летящи прехващачи около героя) и ракетата на RPG-то. Тук е само видимото; щетите са в main.js.
+// Способности: щит (купол с летящи ракети около героя) и ракетата на RPG-то. Тук е само видимото; щетите са в main.js.
 import * as THREE from './vendor/three.module.min.js';
 import { rocketMesh } from './models.js';
 export const DOME_T = 4, DOME_R = 1.35, DOME_Y = .95, ROCKET_V = 30, BLAST = 4, KILLS = 2;
