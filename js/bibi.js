@@ -4,7 +4,7 @@ import * as THREE from './vendor/three.module.min.js';
 export const SKINS = [
   { name: 'Bibi', skin: '#dba583', suit: '#1d2a49', lap: '#26365c', seam: '#0f172b', pin: true, jaw: .1, chin: .07, nose: 1, fold: 1, neck: 1 },
   { name: 'Pete', skin: '#d2936c', suit: ['#ee8a88', '#9cc6ef'], legs: '#cbb88f', polo: true, jaw: .085, chin: .13, nose: 1.02, fold: .9, neck: 1 },   // suit: цветът на тениската за всеки отбор
-  { name: 'Chaplin', skin: '#eedccf', suit: '#1c1b1f', lap: '#2b2a30', seam: '#0b0a0d', legs: '#57534c', jaw: .055, chin: .06, nose: .8, fold: .2, neck: .92 },
+  { name: 'Adolf H.', skin: '#eedccf', suit: '#1c1b1f', lap: '#2b2a30', seam: '#0b0a0d', legs: '#57534c', jaw: .055, chin: .06, nose: .8, fold: .2, neck: .92 },
 ];
 let K = SKINS[0];   // по кой герой се вае в момента
 const V = (x, y, z) => new THREE.Vector3(x, y, z), sq = x => x * x, bump = (x, w) => Math.exp(-sq(x / w)), smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
