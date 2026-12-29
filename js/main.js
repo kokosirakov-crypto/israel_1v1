@@ -5,6 +5,7 @@ import { Character, buildViewmodel, TEAM, cadence } from './models.js';
 import { makeBody, moveBody, eyeY, dirOf, rayMap, rayPlayer, rayDome, losClear, headAt } from './physics.js';
 import { WEAPONS, LIFE, ARMOR, damageOf, spreadOf } from './weapons.js';
 import { FX } from './fx.js';
+import { SKINS } from './bibi.js';
 import { Dome, Rocket, DOME_T, BLAST, KILLS } from './abilities.js';
 import * as snd from './audio.js';
 import { Link, Remote, newCode, inClaude } from './net.js';
@@ -88,7 +89,7 @@ function guestMatch(m) {
 
 /* ---------- влизане и излизане ---------- */
 function begin(k, team) {
-  kind = k; mode = 'game'; me.team = team; me.w = 0; document.body.classList.remove('menu'); music(); vms.forEach((v, i) => { v.root.visible = i === team; }); setNames();
+  kind = k; mode = 'game'; me.team = team; vms[team].setSkin(S.skin); heroes[1 - team].setSkin(k === 'bot' ? 1 - S.skin : 0); me.w = 0; document.body.classList.remove('menu'); music(); vms.forEach((v, i) => { v.root.visible = i === team; }); setNames();
   heroes[team].root.visible = false; heroes[1 - team].root.visible = true; feed.replaceChildren(); $('note').textContent = ''; $('chat').hidden = k !== 'net'; $('chatLog').replaceChildren(); if (k === 'net') addChat(-1, 'Press Enter to chat');
 }
 function setNames(o) { names[me.team] = myName(); if (o) names[1 - me.team] = String(o).slice(0, 14) || 'Opponent'; $('nameR').textContent = names[0]; $('nameB').textContent = names[1]; }
@@ -96,15 +97,15 @@ function startBot() {
   isHost = true; opp = new Bot(S.bot, { shot: (w, p, m) => remoteShot(w, p, m), hit: (d, z, w) => takeHit(d, z, w), dome: () => domeSound() }); begin('bot', 0); setNames('Bot'); M.target = S.target; opp.spawn(SPAWNS[1], 0); startRound(true); grab();
 }
 function openLink(role, c) {
-  leave(true); code = c; isHost = role === 'host'; opp = new Remote(); try { if (isHost) sessionStorage.setItem('duel-host', c); } catch { /* без запомняне */ }
+  leave(true); $('bIn').hidden = true; code = c; isHost = role === 'host'; opp = new Remote(); try { sessionStorage.setItem(isHost ? 'duel-host' : 'duel-guest', c); } catch { /* без запомняне */ }
   if (location.hash !== '#g-' + c) try { history.replaceState(null, '', '#g-' + c); } catch { location.hash = 'g-' + c; }
   $('pMain').hidden = true; $('pWait').hidden = false; $('wLink').hidden = !isHost; $('wT').textContent = isHost ? 'Send the link to a friend' : 'Joining the game'; $('link').value = shareLink(c);
   $('wCode').replaceChildren('Code:', Object.assign(document.createElement('b'), { textContent: c })); $('wS').textContent = 'Connecting…'; $('bCopy').textContent = 'Copy';
   link = new Link({
     ready: () => { if (mode === 'menu') $('wS').textContent = isHost ? 'Ready. The game starts by itself when your friend joins.' : 'Looking for the host…'; },
     status: t => { $('wS').textContent = t; }, error: t => { $('wS').textContent = t; if (mode === 'game') $('note').textContent = t; },
-    up: () => { link.emit('hi', myName(), S.hour); if (mode === 'menu') { begin('net', isHost ? 0 : 1); setNames('Opponent'); M.target = S.target; if (isHost) startRound(true); grab(); } $('note').textContent = ''; },
-    session: () => { link.emit('hi', myName(), S.hour); opp.reset(); if (isHost && M.phase !== 'idle') startRound(true); },
+    up: () => { link.emit('hi', myName(), S.hour, S.skin); if (mode === 'menu') { begin('net', isHost ? 0 : 1); setNames('Opponent'); M.target = S.target; if (isHost) startRound(true); grab(); } $('note').textContent = ''; },
+    session: () => { link.emit('hi', myName(), S.hour, S.skin); opp.reset(); if (isHost && M.phase !== 'idle') startRound(true); },
     down: () => { $('note').textContent = 'Lost connection to your opponent. Waiting for them…'; },
     state: (s, t, m) => { opp.push(s, t); if (!isHost) guestMatch(m); },
     event: netEvent,
@@ -120,7 +121,7 @@ const parseCode = s => (String(s).trim().toLowerCase().match(/(?:g-)?([a-z0-9]{5
 
 function netEvent(type, a) {
   const num = a.every(v => typeof v === 'string' || Number.isFinite(v)); if (!num) return;
-  if (type === 'hi') { setNames(a[0]); if (!isHost && a[1] >= 0 && a[1] <= 24) setHour(a[1]); }
+  if (type === 'hi') { setNames(a[0]); heroes[1 - me.team].setSkin(a[2] === 1 ? 1 : 0); if (!isHost && a[1] >= 0 && a[1] <= 24) setHour(a[1]); }
   else if (type === 'day') { if (a[0] >= 0 && a[0] <= 24) { setHour(a[0]); toast('Your opponent changed the time of day'); } }
   else if (type === 'shot') { if (WEAPONS[a[0]]) remoteShot(a[0], { x: a[1], y: a[2], z: a[3] }, a[4] ? { axis: 'xyz'[a[4] - 1], sign: a[5], mat: a[6] } : null); }
   else if (type === 'dome') { if (mode === 'game') domeSound(); }
@@ -304,6 +305,7 @@ function menuScene(dt, t) {
   const wide = innerWidth > 900, a = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : Math.sin(t / 5200) * .12, cx = -.6 + a * 5, cz = -4.15;
   cam.position.set(cx + 2.75, 1.5, 1.1 + a); cam.lookAt(-10, 1.4, wide ? 1.1 : .7); cam.rotateY(wide ? .27 : 0); if (cam.fov !== 48) { cam.fov = 48; cam.updateProjectionMatrix(); }
   const pose = (h, x, z, yaw, w, i) => h.update({ x, y: 0, z, yaw, pitch: Math.sin(t / 1400 + i) * .02 - .03, crouch: i ? .0 : 0, weapon: w, vx: 0, vz: 0, ground: true, alive: true }, dt);
+  heroes[0].setSkin(S.skin); heroes[1].setSkin(1 - S.skin);   // отпред е избраният герой
   pose(heroes[0], -1.5, 1.75, -Math.PI / 2 - .12, 0, 0); pose(heroes[1], -1.55, .05, -Math.PI / 2 - .22, 4, 1);
 }
 
@@ -361,6 +363,9 @@ for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => snd.initAu
 
 $('name').value = S.name; $('name').oninput = () => { S.name = $('name').value; save(); };
 seg($('target'), [[5, '5'], [10, '10'], [13, '13']], () => S.target, v => { S.target = v; }); seg($('bot'), [[0, 'Easy'], [1, 'Medium'], [2, 'Hard']], () => S.bot, v => { S.bot = v; });
+// избор на герой: в менюто и докато чакаш
+const picks = [...document.querySelectorAll('.pick')], drawPick = () => picks.forEach(p => [...p.children].forEach((b, i) => b.setAttribute('aria-pressed', i === S.skin)));
+for (const p of picks) p.append(...SKINS.map((k, i) => { const b = document.createElement('button'); b.type = 'button'; b.append(Object.assign(new Image(), { src: `img/hero${i}.png`, alt: '' }), Object.assign(document.createElement('span'), { textContent: k.name })); b.onclick = () => { S.skin = i; save(); drawPick(); }; return b; })); S.skin = S.skin === 1 ? 1 : 0; drawPick();
 $('bCreate').onclick = () => { snd.initAudio(); openLink('host', newCode()); };
 $('joinF').onsubmit = e => { e.preventDefault(); snd.initAudio(); const c = parseCode($('code').value); if (c) openLink('guest', c); else { $('code').value = ''; $('code').placeholder = 'The code has 5 characters'; $('code').focus(); } };
 $('bBot').onclick = startBot; $('bSet').onclick = () => openPause(); $('bFull').onclick = $('bFull2').onclick = full; $('bBack').onclick = () => leave();
@@ -369,7 +374,10 @@ $('link').onfocus = () => $('link').select();
 $('bResume').onclick = () => { if (mode === 'game') grab(); else $('pause').hidden = true; }; $('bLeave').onclick = $('bOut').onclick = () => leave();
 $('bRe').onclick = () => { reMe = true; link?.emit('re'); $('bRe').disabled = true; $('bRe').textContent = kind === 'bot' ? 'Rematch' : 'Waiting for opponent…'; grab(); };
 
-function fromHash() { const c = /^#g-[a-z0-9]{5}$/.test(location.hash) && location.hash.slice(3); if (!c || c === code) return; let host = false; try { host = sessionStorage.getItem('duel-host') === c; } catch { /* гост */ } openLink(host ? 'host' : 'guest', c); }
+function fromHash() { const c = /^#g-[a-z0-9]{5}$/.test(location.hash) && location.hash.slice(3); if (!c || c === code) return; let host = false, was = false; try { host = sessionStorage.getItem('duel-host') === c; was = sessionStorage.getItem('duel-guest') === c; } catch { /* гост */ }
+  if (host || was) return openLink(host ? 'host' : 'guest', c);   // след презареждане влиза направо
+  leave(true); $('pMain').hidden = true; $('pWait').hidden = false; $('wLink').hidden = true; $('bIn').hidden = false; $('wT').textContent = 'Pick your hero'; $('wCode').replaceChildren(); $('wS').textContent = 'Your friend is waiting for you.'; $('bIn').onclick = () => { snd.initAudio(); openLink('guest', c); };
+}
 addEventListener('hashchange', fromHash);
 
 applyQuality(); setHour(S.hour); snd.setVolume(S.volume); music(); ['dot', 'dotColor'].forEach(applySetting); drawGuns(); respawn0(); fromHash(); frame(); $('load').remove();

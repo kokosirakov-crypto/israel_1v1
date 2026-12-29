@@ -1,7 +1,7 @@
 // Моделите на оръжията и на героите: сглобени от прости форми, без външни файлове.
 import * as THREE from './vendor/three.module.min.js';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
-import { flagTex, buildHead, buildSuit, SKIN, SUIT } from './bibi.js';
+import { flagTex, buildHead, buildSuit, SKINS } from './bibi.js';
 
 export const cadence = v => 3 + v * 1.2;   // ход на краката (рад/с, една крачка е π); по него вървят и звуците на стъпките
 export const TEAM = [{ name: 'Red', main: '#e2313c', dark: '#7d1822', glow: '#ff7a6b' }, { name: 'Blue', main: '#2a6ff0', dark: '#163a86', glow: '#6fc3ff' }];
@@ -103,10 +103,10 @@ function bend(S, T, l1, l2, pole, out) {   // обратна кинематик�
 
 /* Оръжие в ръцете на играча (от първо лице) */
 export function buildViewmodel(team) {
-  const root = new THREE.Group(), T = TEAM[team], guns = [];
+  const root = new THREE.Group(), T = TEAM[team], guns = [], slv = std(SKINS[0].suit, .85, 0), slvD = slv, glove = std(SKINS[0].skin, .6, 0);
   for (let i = 0; i < 5; i++) {
     const w = buildWeapon(i, T.main), h = new THREE.Group(); h.add(w.g); root.add(h); h.visible = false;
-    const slv = std(SUIT, .85, 0), slvD = std(SUIT, .85, 0), glove = std(SKIN, .6, 0), pad = std('#f3f4f6', .7, 0), link = std(T.main, .35, .3);
+    const pad = std('#f3f4f6', .7, 0), link = std(T.main, .35, .3);
     const arm = (from, to, right) => {
       const a = v(...from), b = v(...to), k = b.clone().lerp(a, .3), L = a.distanceTo(k), g = new THREE.Group();
       const m = new THREE.Mesh(new THREE.CylinderGeometry(.04, .058, L, 16), slv); span(m, a, k); g.add(m);
@@ -130,7 +130,7 @@ export function buildViewmodel(team) {
     const mz = new THREE.Object3D(); mz.position.set(...w.muzzle); h.add(mz);
     guns.push({ ...w, holder: h, left, muzzleObj: mz });
   }
-  return { root, guns };
+  return { root, guns, setSkin(id) { slv.color.set(SKINS[id].suit); glove.color.set(SKINS[id].skin); } };
 }
 
 /* Герой */
@@ -138,12 +138,12 @@ export class Character {
   constructor(team) {
     const T = TEAM[team]; this.team = team; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body);
     const rim = m => { m.onBeforeCompile = s => { s.uniforms.rc = { value: new THREE.Color(T.glow) }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rc;').replace('#include <opaque_fragment>', 'outgoingLight+=rc*pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.)*.18;\n#include <opaque_fragment>'); }; return m; };
-    const suit = rim(std(SUIT, .85, 0)), skin = rim(std(SKIN, .6, 0)), white = rim(std('#f3f4f6', .75, 0)), shoe = rim(std('#121216', .3, .1));
+    const suit = this.mSuit = rim(std(SKINS[0].suit, .85, 0)), skin = this.mSkin = rim(std(SKINS[0].skin, .6, 0)), white = rim(std('#f3f4f6', .75, 0)), shoe = rim(std('#121216', .3, .1));
     const cap = (r, l, m, r2 = r) => { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(r2, r, l, 18), m); g.add(c); for (const [s, R] of [[1, r2], [-1, r]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(R, 18, 12), m); b.position.y = s * l / 2; g.add(b); } g.traverse(o => { o.castShadow = true; }); this.body.add(g); return g; };
     const hand = s => { const g = new THREE.Group(); this.body.add(g); put(g, rb(.07, .085, .08, .026), skin); for (let i = 0; i < 4; i++) put(g, rb(.072, .02, .045, .009), skin, -s * .004, .03 - i * .021, -.03); put(g, rb(.02, .024, .06, .009), skin, -s * .036, .03, -.02); put(g, new THREE.CylinderGeometry(.044, .044, .035, 16).rotateX(Math.PI / 2), white, 0, 0, .05); return g; };
 
-    const tor = this.torso = new THREE.Group(); this.body.add(tor); tor.add(buildSuit(T.main, rim));
-    const hd = this.head = buildHead(rim); tor.add(hd); hd.position.set(0, .56, 0);
+    const tor = this.torso = new THREE.Group(); this.body.add(tor); const hd = this.head = new THREE.Group(); tor.add(hd); hd.position.set(0, .56, 0);
+    this.looks = SKINS.map((_, i) => { const s = buildSuit(T.main, rim, i), h = buildHead(rim, i); tor.add(s); hd.add(h); s.visible = h.visible = !i; return [s, h]; }); this.skin = 0;
 
     this.gun = new THREE.Group(); tor.add(this.gun); this.gun.position.set(.07, .4, -.3);
     this.guns = [0, 1, 2, 3, 4].map(i => { const w = buildWeapon(i, T.main); w.g.visible = false; if (i === 2) w.g.position.z = -.12; if (i === 3) { w.g.position.set(.1, -.06, -.06); } if (i === 4) { w.g.position.set(.1, .02, .1); } this.gun.add(w.g); return w; });
@@ -151,6 +151,7 @@ export class Character {
     this.legs = [1, -1].map(s => { const f = new THREE.Group(); this.body.add(f); put(f, rb(.092, .075, .25, .034), shoe, 0, .045, -.05); put(f, rb(.096, .016, .27, .007), shoe, 0, .009, -.05); put(f, new THREE.CylinderGeometry(.066, .078, .13, 16), suit, 0, .115, .015); return { s, up: cap(.106, .4, suit, .082), lo: cap(.081, .34, suit, .068), foot: f }; });
     this.ph = 0; this.dead = 0; this.w = -1; this.kick = 0; this.air = 0; this.step = -1; this.root.traverse(o => { o.frustumCulled = false; });
   }
+  setSkin(id) { if (id === this.skin) return; this.skin = id; this.looks.forEach((l, i) => l.forEach(o => { o.visible = i === id; })); this.mSuit.color.set(SKINS[id].suit); this.mSkin.color.set(SKINS[id].skin); }
   // p: {x,y,z,yaw,pitch,crouch,weapon,vx,vz,ground,alive,reload}
   update(p, dt) {
     const r = this.root, c = p.crouch || 0; r.position.set(p.x, p.y, p.z); r.rotation.y = p.yaw;
