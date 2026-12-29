@@ -41,6 +41,7 @@ export function land(pos, muffled) { if (!ok()) return; const t = ctx.currentTim
 export function reload(stage, pos, muffled) { if (!ok()) return; const t = ctx.currentTime, b = bus(pos ? .55 : .3, pos, muffled), f = [1900, 1300, 2700][stage]; nz(b, t, .04, f, 4, 1.2); nz(b, t + .05, .05, f * .7, 4, .9); tone(b, t, .04, f * .3, 120, .3, 'square'); }
 export function click() { if (!ok()) return; nz(bus(.2), ctx.currentTime, .025, 3000, 5, 1); }
 export function hitmark(head) { if (!ok()) return; const t = ctx.currentTime, b = bus(.3); if (head) { tone(b, t, .22, 1900, 1500, .5, 'triangle'); tone(b, t, .12, 2850, 2500, .3); } else { tone(b, t, .07, 900, 600, .5, 'triangle'); nz(b, t, .04, 2200, 2, .4); } }
+export function message() { if (!ok()) return; const t = ctx.currentTime, b = bus(.2); tone(b, t, .09, 740, 740, .4, 'triangle'); tone(b, t + .08, .14, 990, 990, .4, 'triangle'); }
 export function hurt() { if (!ok()) return; const t = ctx.currentTime, b = bus(.5); tone(b, t, .14, 170, 60, .9); nz(b, t, .09, 900, .7, .6, 'lowpass', 200); }
 export function kill() { if (!ok()) return; const t = ctx.currentTime, b = bus(.28); [523, 784, 1175].forEach((f, i) => tone(b, t + i * .07, .4, f, f, .4, 'triangle')); }
 export function beep(hi) { if (!ok()) return; tone(bus(.22), ctx.currentTime, hi ? .35 : .12, hi ? 880 : 520, hi ? 880 : 520, .5, 'triangle'); }

@@ -51,6 +51,9 @@ claude-share{justify-self:start}
 #scope{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,transparent 38vh,rgba(8,9,14,.5) 85vh)}
 #dir{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;opacity:0}#dir::before{content:"";position:absolute;left:-42px;top:-150px;width:84px;height:13px;background:#ff3d48;clip-path:polygon(0 100%,14% 25%,50% 0,86% 25%,100% 100%,50% 62%)}
 
+#chat{position:fixed;left:28px;bottom:124px;width:min(340px,calc(100vw - 56px));pointer-events:none;display:grid;gap:6px}
+#chatLog{display:flex;flex-direction:column;gap:3px;max-height:190px;overflow:hidden}#chatLog p{margin:0;align-self:flex-start;flex:none;max-width:100%;overflow-wrap:anywhere;background:rgba(18,20,28,.82);padding:4px 10px;font-size:15px;transition:opacity .4s}#chatLog p.old{opacity:0}#chatLog b{font:inherit;font-weight:700;margin-right:6px}#chatLog .r b{color:#ff7d84}#chatLog .b b{color:#82adff}#chatLog .s{color:var(--mute)}
+#chatF{visibility:hidden}#chat.open #chatF,#chat.over #chatF{visibility:visible;pointer-events:auto}#chat.open p.old,#chat.over p.old{opacity:1}#chat.open #chatLog,#chat.over #chatLog{overflow-y:auto;pointer-events:auto}#chat.over{z-index:1}
 #pause,#over{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,11,16,.55);padding:14px}
 .card{background:var(--ink);width:min(600px,100%);max-height:100%;overflow-y:auto;padding:24px 26px}
 #over .card{width:min(440px,100%)}#oT{font-size:64px;font-weight:900}#over p{margin:0 0 10px;font-size:18px}
@@ -61,6 +64,7 @@ claude-share{justify-self:start}
 .foot .go{flex:1;min-width:150px;min-height:50px}
 #load{position:fixed;inset:0;background:var(--ink);display:grid;place-content:center;text-align:center;z-index:9}#load b{font-size:90px;font-weight:900;line-height:1}
 @media(max-width:900px){#day{display:none}}
+@media(max-width:1160px){#chat.over{bottom:14px}#chat.over #chatLog{max-height:84px}}
 @media(max-width:560px){.slab{clip-path:none;padding-right:20px}.f{grid-template-columns:1fr 50px}.f>label,.f .seg{grid-column:1/-1}.side{width:112px;gap:6px;padding:0 10px}#clock{width:84px}}
 @media(max-height:760px){#keys{margin-top:4px}.slab{gap:10px}h1{font-size:72px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

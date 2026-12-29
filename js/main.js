@@ -55,7 +55,7 @@ function respawn() {
 function enter(phase, dur, x = {}) { Object.assign(M, x); M.phase = phase; M.end = now() + dur; onPhase(); }
 function startRound(first) { if (first) { M.score = [0, 0]; M.round = 0; me.k = me.d = 0; reMe = reOpp = false; } deathAt = 0; enter('pre', first ? 7000 : PRE, { rid: M.rid + 1, round: M.round + 1, winner: -1 }); }
 function onPhase() {
-  const p = M.phase; $('round').textContent = 'Round ' + M.round; $('scR').textContent = M.score[0]; $('scB').textContent = M.score[1];
+  const p = M.phase; $('chat').classList.toggle('over', p === 'over'); $('round').textContent = 'Round ' + M.round; $('scR').textContent = M.score[0]; $('scB').textContent = M.score[1];
   if (p === 'pre') { $('over').hidden = true; if (M.round === 1) { me.k = me.d = 0; reMe = reOpp = false; } respawn(); lastBeep = 0; big('Round ' + M.round, 'Pick a weapon: 1, 2, 3 or 4'); }
   if (p === 'live') { snd.beep(true); big('Fight!', '', 900); }
   if (p === 'end') { const w = M.winner; big(w === 2 ? 'Round draw' : w === me.team ? 'Round won' : 'Round lost', `${M.score[0]} : ${M.score[1]}`); if (w !== 2) snd.result(w === me.team); }
@@ -86,7 +86,7 @@ function guestMatch(m) {
 /* ---------- влизане и излизане ---------- */
 function begin(k, team) {
   kind = k; mode = 'game'; me.team = team; me.w = 0; document.body.classList.remove('menu'); vms.forEach((v, i) => { v.root.visible = i === team; }); setNames();
-  heroes[team].root.visible = false; heroes[1 - team].root.visible = true; feed.replaceChildren(); $('note').textContent = '';
+  heroes[team].root.visible = false; heroes[1 - team].root.visible = true; feed.replaceChildren(); $('note').textContent = ''; $('chat').hidden = k !== 'net'; $('chatLog').replaceChildren(); if (k === 'net') addChat(-1, 'Press Enter to chat');
 }
 function setNames(o) { names[me.team] = myName(); if (o) names[1 - me.team] = String(o).slice(0, 14) || 'Opponent'; $('nameR').textContent = names[0]; $('nameB').textContent = names[1]; }
 function startBot() {
@@ -109,7 +109,7 @@ function openLink(role, c) {
   link.start(role, c);
 }
 function leave(quiet) {
-  pausedAt = 0; link?.close(); link = null; opp = null; kind = null; M.phase = 'idle'; M.rid = 0; mode = 'menu'; release(); document.body.classList.add('menu'); $('pause').hidden = $('over').hidden = true; $('pMain').hidden = false; $('pWait').hidden = true; vms.forEach(v => { v.root.visible = false; }); heroes.forEach(h => { h.root.visible = true; h.dead = 0; }); $('hurt').style.opacity = $('scope').style.opacity = 0;
+  pausedAt = 0; link?.close(); link = null; opp = null; kind = null; M.phase = 'idle'; M.rid = 0; mode = 'menu'; closeChat(); $('chatI').value = ''; $('chat').hidden = true; $('chat').classList.remove('over'); release(); document.body.classList.add('menu'); $('pause').hidden = $('over').hidden = true; $('pMain').hidden = false; $('pWait').hidden = true; vms.forEach(v => { v.root.visible = false; }); heroes.forEach(h => { h.root.visible = true; h.dead = 0; }); $('hurt').style.opacity = $('scope').style.opacity = 0;
   if (!quiet && location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch { location.hash = ''; }
 }
 const shareLink = c => (inClaude() && SHARE_URL ? SHARE_URL : location.href.split('#')[0]) + '#g-' + c;
@@ -122,6 +122,7 @@ function netEvent(type, a) {
   else if (type === 'shot') { if (WEAPONS[a[0]]) remoteShot(a[0], { x: a[1], y: a[2], z: a[3] }, a[4] ? { axis: 'xyz'[a[4] - 1], sign: a[5], mat: a[6] } : null); }
   else if (type === 'hit') { if (a[0] === M.rid && WEAPONS[a[3]]) takeHit(clamp(a[1], 0, 200), a[2], a[3]); }
   else if (type === 'die') { if (a[0] === M.rid) killed(a[1], a[2] === 'head'); }
+  else if (type === 'msg') { const s = cleanMsg(a[0]); if (s && mode === 'game') { addChat(1 - me.team, s); snd.message(); } }
   else if (type === 're') { reOpp = true; if (M.phase === 'over') $('oD').textContent = 'Your opponent wants a rematch.'; }
 }
 
@@ -228,6 +229,20 @@ function hud(dt, t) {
 }
 function counters(t) { fN++; if (t - fT > 500) { const f = Math.round(fN * 1000 / (t - fT)); fT = t; fN = 0; txt('fps', S.showFps ? f + ' FPS' : ''); txt('ping', link?.open ? Math.round(link.ping) + ' ms' : ''); } }
 
+/* ---------- чат ---------- */
+const cleanMsg = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 120), typing = () => document.activeElement === $('chatI');
+function addChat(team, s) {   // team: 0 червен, 1 син, -1 съобщение от играта
+  const L = $('chatLog'), p = document.createElement('p'); p.className = team < 0 ? 's' : team ? 'b' : 'r'; if (team >= 0) p.append(Object.assign(document.createElement('b'), { textContent: names[team] + ':' })); p.append(s);
+  L.append(p); while (L.children.length > 40) L.firstChild.remove(); L.scrollTop = L.scrollHeight; setTimeout(() => { p.classList.add('old'); }, 9000);
+}
+function openChat() { keys.clear(); mouse.l = mouse.r = false; $('chat').classList.add('open'); $('chatI').focus({ preventScroll: true }); $('chatLog').scrollTop = 1e6; }
+function closeChat() { $('chat').classList.remove('open'); if (typing()) { $('chatI').blur(); canvas.focus({ preventScroll: true }); } $('chatLog').scrollTop = 1e6; }
+$('chatF').onsubmit = e => {
+  e.preventDefault(); const s = cleanMsg($('chatI').value); if (!s) return closeChat(); if (!link?.open) return toast('Not connected. Your message was not sent.');
+  link.emit('msg', s); addChat(me.team, s); $('chatI').value = ''; closeChat();
+};
+$('chatI').onfocus = () => $('chat').classList.add('open'); $('chatI').onblur = () => $('chat').classList.remove('open');
+
 /* ---------- мрежов такт ---------- */
 let lastSend = 0;
 function net(t) {
@@ -261,8 +276,8 @@ function grab() {
 }
 function release() { active = false; keys.clear(); mouse.l = mouse.r = false; if (document.pointerLockElement) document.exitPointerLock(); }
 function openPause(title) { $('pT').textContent = typeof title === 'string' ? title : mode === 'game' && kind === 'bot' ? 'Paused' : 'Settings'; $('bResume').textContent = mode === 'game' ? 'Resume' : 'Done'; $('bLeave').hidden = mode !== 'game'; drawFields(); $('pause').hidden = false; }
-document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement === canvas) { active = true; $('pause').hidden = true; } else if (mode === 'game' && active) { release(); if (M.phase !== 'over') openPause(); } });
-canvas.addEventListener('mousedown', e => { if (mode !== 'game') return; e.preventDefault(); snd.initAudio(); if (!active || (document.pointerLockElement !== canvas && canvas.requestPointerLock)) { if ($('pause').hidden && $('over').hidden) grab(); if (!active) return; } if (e.button === 0) mouse.l = mouse.lp = true; if (e.button === 2) mouse.r = mouse.rp = true; });
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement === canvas) { active = true; $('pause').hidden = true; } else if (mode === 'game' && active) { closeChat(); release(); if (M.phase !== 'over') openPause(); } });
+canvas.addEventListener('mousedown', e => { if (mode !== 'game') return; e.preventDefault(); snd.initAudio(); if (typing()) return closeChat(); if (!active || (document.pointerLockElement !== canvas && canvas.requestPointerLock)) { if ($('pause').hidden && $('over').hidden) grab(); if (!active) return; } if (e.button === 0) mouse.l = mouse.lp = true; if (e.button === 2) mouse.r = mouse.rp = true; });
 addEventListener('mouseup', e => { if (e.button === 0) mouse.l = false; if (e.button === 2) mouse.r = false; });
 addEventListener('contextmenu', e => { if (mode === 'game') e.preventDefault(); });
 addEventListener('mousemove', e => {
@@ -272,7 +287,9 @@ addEventListener('mousemove', e => {
 });
 addEventListener('wheel', e => { if (active && mode === 'game') select((me.w + (e.deltaY > 0 ? 1 : 3)) % 4); }, { passive: true });
 addEventListener('keydown', e => {
-  if (mode !== 'game') return; if (e.code === 'Escape' && active && !document.pointerLockElement) { release(); return openPause(); } if (!active) return;
+  if (mode !== 'game') return; if (typing()) { if (e.code === 'Escape') { e.preventDefault(); closeChat(); } return; }
+  if (/^(Numpad)?Enter$/.test(e.code) && !e.repeat && kind === 'net' && (active || (M.phase === 'over' && e.target.tagName !== 'BUTTON'))) { e.preventDefault(); return openChat(); }
+  if (e.code === 'Escape' && active && !document.pointerLockElement) { release(); return openPause(); } if (!active) return;
   if (!/^F\d+$/.test(e.code)) e.preventDefault(); if (e.repeat) return; keys.add(e.code);
   const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (n >= 0) select(n); if (e.code === 'KeyQ') select(me.prev); if (e.code === 'KeyR') startReload();
   if (e.code === 'KeyN') { const i = DAYS.findIndex(d => Math.abs(d[1] - S.hour) < .6), d = DAYS[(i + 1) % 4]; setHour(d[1], true); save(); toast(d[0]); } if (e.code === 'KeyF') full();
