@@ -89,7 +89,7 @@ function guestMatch(m) {
 
 /* ---------- влизане и излизане ---------- */
 function begin(k, team) {
-  kind = k; mode = 'game'; me.team = team; vms[team].setSkin(S.skin); heroes[1 - team].setSkin(k === 'bot' ? 1 - S.skin : 0); me.w = 0; document.body.classList.remove('menu'); music(); vms.forEach((v, i) => { v.root.visible = i === team; }); setNames();
+  kind = k; mode = 'game'; me.team = team; vms[team].setSkin(S.skin); heroes[1 - team].setSkin(k === 'bot' ? (S.skin + 1 + (Math.random() * 2 | 0)) % 3 : 0); me.w = 0; document.body.classList.remove('menu'); music(); vms.forEach((v, i) => { v.root.visible = i === team; }); setNames();
   heroes[team].root.visible = false; heroes[1 - team].root.visible = true; feed.replaceChildren(); $('note').textContent = ''; $('chat').hidden = k !== 'net'; $('chatLog').replaceChildren(); if (k === 'net') addChat(-1, 'Press Enter to chat');
 }
 function setNames(o) { names[me.team] = myName(); if (o) names[1 - me.team] = String(o).slice(0, 14) || 'Opponent'; $('nameR').textContent = names[0]; $('nameB').textContent = names[1]; }
@@ -121,7 +121,7 @@ const parseCode = s => (String(s).trim().toLowerCase().match(/(?:g-)?([a-z0-9]{5
 
 function netEvent(type, a) {
   const num = a.every(v => typeof v === 'string' || Number.isFinite(v)); if (!num) return;
-  if (type === 'hi') { setNames(a[0]); heroes[1 - me.team].setSkin(a[2] === 1 ? 1 : 0); if (!isHost && a[1] >= 0 && a[1] <= 24) setHour(a[1]); }
+  if (type === 'hi') { setNames(a[0]); heroes[1 - me.team].setSkin(SKINS[a[2]] ? a[2] | 0 : 0); if (!isHost && a[1] >= 0 && a[1] <= 24) setHour(a[1]); }
   else if (type === 'day') { if (a[0] >= 0 && a[0] <= 24) { setHour(a[0]); toast('Your opponent changed the time of day'); } }
   else if (type === 'shot') { if (WEAPONS[a[0]]) remoteShot(a[0], { x: a[1], y: a[2], z: a[3] }, a[4] ? { axis: 'xyz'[a[4] - 1], sign: a[5], mat: a[6] } : null); }
   else if (type === 'dome') { if (mode === 'game') domeSound(); }
@@ -305,7 +305,7 @@ function menuScene(dt, t) {
   const wide = innerWidth > 900, a = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : Math.sin(t / 5200) * .12, cx = -.6 + a * 5, cz = -4.15;
   cam.position.set(cx + 2.75, 1.5, 1.1 + a); cam.lookAt(-10, 1.4, wide ? 1.1 : .7); cam.rotateY(wide ? .27 : 0); if (cam.fov !== 48) { cam.fov = 48; cam.updateProjectionMatrix(); }
   const pose = (h, x, z, yaw, w, i) => h.update({ x, y: 0, z, yaw, pitch: Math.sin(t / 1400 + i) * .02 - .03, crouch: i ? .0 : 0, weapon: w, vx: 0, vz: 0, ground: true, alive: true }, dt);
-  heroes[0].setSkin(S.skin); heroes[1].setSkin(1 - S.skin);   // отпред е избраният герой
+  heroes[0].setSkin(S.skin); heroes[1].setSkin((S.skin + 1) % SKINS.length);   // отпред е избраният герой
   pose(heroes[0], -1.5, 1.75, -Math.PI / 2 - .12, 0, 0); pose(heroes[1], -1.55, .05, -Math.PI / 2 - .22, 4, 1);
 }
 
@@ -365,7 +365,7 @@ $('name').value = S.name; $('name').oninput = () => { S.name = $('name').value; 
 seg($('target'), [[5, '5'], [10, '10'], [13, '13']], () => S.target, v => { S.target = v; }); seg($('bot'), [[0, 'Easy'], [1, 'Medium'], [2, 'Hard']], () => S.bot, v => { S.bot = v; });
 // избор на герой: в менюто и докато чакаш
 const picks = [...document.querySelectorAll('.pick')], drawPick = () => picks.forEach(p => [...p.children].forEach((b, i) => b.setAttribute('aria-pressed', i === S.skin)));
-for (const p of picks) p.append(...SKINS.map((k, i) => { const b = document.createElement('button'); b.type = 'button'; b.append(Object.assign(new Image(), { src: `img/hero${i}.png`, alt: '' }), Object.assign(document.createElement('span'), { textContent: k.name })); b.onclick = () => { S.skin = i; save(); drawPick(); }; return b; })); S.skin = S.skin === 1 ? 1 : 0; drawPick();
+for (const p of picks) p.append(...SKINS.map((k, i) => { const b = document.createElement('button'); b.type = 'button'; b.append(Object.assign(new Image(), { src: `img/hero${i}.png`, alt: '' }), Object.assign(document.createElement('span'), { textContent: k.name })); b.onclick = () => { S.skin = i; save(); drawPick(); }; return b; })); S.skin = SKINS[S.skin] ? S.skin : 0; drawPick();
 $('bCreate').onclick = () => { snd.initAudio(); openLink('host', newCode()); };
 $('joinF').onsubmit = e => { e.preventDefault(); snd.initAudio(); const c = parseCode($('code').value); if (c) openLink('guest', c); else { $('code').value = ''; $('code').placeholder = 'The code has 5 characters'; $('code').focus(); } };
 $('bBot').onclick = startBot; $('bSet').onclick = () => openPause(); $('bFull').onclick = $('bFull2').onclick = full; $('bBack').onclick = () => leave();
