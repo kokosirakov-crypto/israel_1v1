@@ -6,9 +6,22 @@ export function initAudio() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
   try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; out = ctx.createGain(); out.gain.value = volume; out.connect(comp).connect(ctx.destination);
+  if (musT) startMusic();
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   for (const k in SETS) { bufs[k] = []; raw[k].forEach((p, i) => p.then(b => b && ctx.decodeAudioData(b)).then(b => { if (b) bufs[k][i] = b; }).catch(() => {})); }
 }
+
+/* Музика: Хава Нагила в безкраен цикъл. Във файла има четвърт секунда от цикъла и преди началото, и след края му,
+   затова мястото на снаждане не се чува, дори декодерът да добави малко тишина отпред. */
+const LOOP = 86.277666, LEAD = .25; let mus, musT = 0, musBuf;
+export function setMusic(v) { musT = v ** 1.5 * 1.3; if (mus) mus.gain.setTargetAtTime(musT, ctx.currentTime, .25); if (ctx && musT) startMusic(); }
+function startMusic() {
+  if (mus) return; mus = ctx.createGain(); mus.gain.value = 0; mus.connect(ctx.destination);
+  fetch(new URL('../sounds/hava-nagila.mp3', import.meta.url)).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => {
+    const s = musBuf = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = LEAD; s.loopEnd = LEAD + LOOP; s.connect(mus); s.start(0, LEAD); mus.gain.setTargetAtTime(musT, ctx.currentTime, .25);
+  }).catch(() => { mus = null; });
+}
+export const musicInfo = () => ({ playing: !!musBuf, target: musT, state: ctx?.state, dur: musBuf?.buffer.duration });
 export function setVolume(v) { volume = v; if (out) out.gain.value = v; }
 export function listener(p, f) {
   if (!ctx) return; const l = ctx.listener;

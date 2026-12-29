@@ -9,6 +9,7 @@ import * as snd from './audio.js';
 import { Link, Remote, newCode, inClaude } from './net.js';
 import { Bot } from './bot.js';
 import { S, save, FIELDS } from './settings.js';
+import { rude } from './words.js';
 
 const SHARE_URL = '';   // адресът на страницата, когато е отворена като артефакт
 const $ = id => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, now = () => performance.now();
@@ -85,7 +86,7 @@ function guestMatch(m) {
 
 /* ---------- влизане и излизане ---------- */
 function begin(k, team) {
-  kind = k; mode = 'game'; me.team = team; me.w = 0; document.body.classList.remove('menu'); vms.forEach((v, i) => { v.root.visible = i === team; }); setNames();
+  kind = k; mode = 'game'; me.team = team; me.w = 0; document.body.classList.remove('menu'); music(); vms.forEach((v, i) => { v.root.visible = i === team; }); setNames();
   heroes[team].root.visible = false; heroes[1 - team].root.visible = true; feed.replaceChildren(); $('note').textContent = ''; $('chat').hidden = k !== 'net'; $('chatLog').replaceChildren(); if (k === 'net') addChat(-1, 'Press Enter to chat');
 }
 function setNames(o) { names[me.team] = myName(); if (o) names[1 - me.team] = String(o).slice(0, 14) || 'Opponent'; $('nameR').textContent = names[0]; $('nameB').textContent = names[1]; }
@@ -109,7 +110,7 @@ function openLink(role, c) {
   link.start(role, c);
 }
 function leave(quiet) {
-  pausedAt = 0; link?.close(); link = null; opp = null; kind = null; M.phase = 'idle'; M.rid = 0; mode = 'menu'; closeChat(); $('chatI').value = ''; $('chat').hidden = true; $('chat').classList.remove('over'); release(); document.body.classList.add('menu'); $('pause').hidden = $('over').hidden = true; $('pMain').hidden = false; $('pWait').hidden = true; vms.forEach(v => { v.root.visible = false; }); heroes.forEach(h => { h.root.visible = true; h.dead = 0; }); $('hurt').style.opacity = $('scope').style.opacity = 0;
+  pausedAt = 0; link?.close(); link = null; opp = null; kind = null; M.phase = 'idle'; M.rid = 0; mode = 'menu'; closeChat(); $('chatI').value = ''; $('chat').hidden = true; $('chat').classList.remove('over'); release(); document.body.classList.add('menu'); music(); $('pause').hidden = $('over').hidden = true; $('pMain').hidden = false; $('pWait').hidden = true; vms.forEach(v => { v.root.visible = false; }); heroes.forEach(h => { h.root.visible = true; h.dead = 0; }); $('hurt').style.opacity = $('scope').style.opacity = 0;
   if (!quiet && location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch { location.hash = ''; }
 }
 const shareLink = c => (inClaude() && SHARE_URL ? SHARE_URL : location.href.split('#')[0]) + '#g-' + c;
@@ -122,7 +123,7 @@ function netEvent(type, a) {
   else if (type === 'shot') { if (WEAPONS[a[0]]) remoteShot(a[0], { x: a[1], y: a[2], z: a[3] }, a[4] ? { axis: 'xyz'[a[4] - 1], sign: a[5], mat: a[6] } : null); }
   else if (type === 'hit') { if (a[0] === M.rid && WEAPONS[a[3]]) takeHit(clamp(a[1], 0, 200), a[2], a[3]); }
   else if (type === 'die') { if (a[0] === M.rid) killed(a[1], a[2] === 'head'); }
-  else if (type === 'msg') { const s = cleanMsg(a[0]); if (s && mode === 'game') { addChat(1 - me.team, s); snd.message(); } }
+  else if (type === 'msg') { const s = cleanMsg(a[0]); if (s && mode === 'game' && !rude(s)) { addChat(1 - me.team, s); snd.message(); } }
   else if (type === 're') { reOpp = true; if (M.phase === 'over') $('oD').textContent = 'Your opponent wants a rematch.'; }
 }
 
@@ -235,10 +236,11 @@ function addChat(team, s) {   // team: 0 червен, 1 син, -1 съобще
   const L = $('chatLog'), p = document.createElement('p'); p.className = team < 0 ? 's' : team ? 'b' : 'r'; if (team >= 0) p.append(Object.assign(document.createElement('b'), { textContent: names[team] + ':' })); p.append(s);
   L.append(p); while (L.children.length > 40) L.firstChild.remove(); L.scrollTop = L.scrollHeight; setTimeout(() => { p.classList.add('old'); }, 9000);
 }
+let jokeT; function joke() { $('joke').hidden = false; clearTimeout(jokeT); jokeT = setTimeout(() => { $('joke').hidden = true; }, 3000); }   // нецензурното не се праща
 function openChat() { keys.clear(); mouse.l = mouse.r = false; $('chat').classList.add('open'); $('chatI').focus({ preventScroll: true }); $('chatLog').scrollTop = 1e6; }
 function closeChat() { $('chat').classList.remove('open'); if (typing()) { $('chatI').blur(); canvas.focus({ preventScroll: true }); } $('chatLog').scrollTop = 1e6; }
 $('chatF').onsubmit = e => {
-  e.preventDefault(); const s = cleanMsg($('chatI').value); if (!s) return closeChat(); if (!link?.open) return toast('Not connected. Your message was not sent.');
+  e.preventDefault(); const s = cleanMsg($('chatI').value); if (!s) return closeChat(); if (rude(s)) { $('chatI').value = ''; closeChat(); return joke(); } if (!link?.open) return toast('Not connected. Your message was not sent.');
   link.emit('msg', s); addChat(me.team, s); $('chatI').value = ''; closeChat();
 };
 $('chatI').onfocus = () => $('chat').classList.add('open'); $('chatI').onblur = () => $('chat').classList.remove('open');
@@ -301,7 +303,7 @@ async function full() { try { if (document.fullscreenElement) await document.exi
 
 /* ---------- менюта ---------- */
 function seg(el, opts, get, set, sw) { const draw = () => el.replaceChildren(...opts.map(([v, l]) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', get() === v); if (sw) { b.className = 'sw'; b.style.backgroundColor = v; b.setAttribute('aria-label', l); b.title = l; } else b.textContent = l; b.onclick = () => { set(v); save(); draw(); }; return b; })); draw(); return draw; }
-function applySetting(k) { if (k === 'quality') applyQuality(); if (k === 'volume') snd.setVolume(S.volume); if (['dot', 'dotColor', 'cross', 'crossW'].includes(k)) { const d = $('dot').style; d.width = d.height = S.dot + 'px'; d.background = S.dotColor; const c = $('cross').style; c.setProperty('--l', S.cross + S.crossW % 2 + 'px'); c.setProperty('--w', S.crossW + 'px'); c.setProperty('--c', S.dotColor); } if (k === 'fps') nextR = 0; }
+function applySetting(k) { if (k === 'quality') applyQuality(); if (k === 'volume') snd.setVolume(S.volume); if (k === 'music' || k === 'musicIn') music(); if (['dot', 'dotColor', 'cross', 'crossW'].includes(k)) { const d = $('dot').style; d.width = d.height = S.dot + 'px'; d.background = S.dotColor; const c = $('cross').style; c.setProperty('--l', S.cross + S.crossW % 2 + 'px'); c.setProperty('--w', S.crossW + 'px'); c.setProperty('--c', S.dotColor); } if (k === 'fps') nextR = 0; }
 function drawFields() {
   const F = [...FIELDS]; if (mode === 'game') F.splice(4, 0, { t: 'Map' }, { k: 'hour', l: 'Time', min: 0, max: 24, step: .25, f: hh }, { day: 1 });
   $('fields').replaceChildren(...F.map(f => {
@@ -312,6 +314,11 @@ function drawFields() {
   }));
 }
 function hh(v) { v %= 24; return `${v | 0}:${String(Math.round((v % 1) * 60)).padStart(2, '0')}`; }
+// в мача музиката е по-тиха, за да се чуват стъпките
+function music() { snd.setMusic(S.musicIn === 'off' || (S.musicIn === 'menu' && mode === 'game') ? 0 : S.music * (mode === 'game' ? .6 : 1)); $('mus').value = S.musicIn === 'off' ? 0 : S.music; $('musO').textContent = Math.round($('mus').value * 100) + '%'; }
+$('mus').oninput = () => { S.music = +$('mus').value; if (S.musicIn === 'off') S.musicIn = 'all'; music(); save(); };
+// браузърът пуска звук чак след първия клик или клавиш
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => snd.initAudio(), { capture: true });
 let daySeg; function drawDay() { $('hour').value = S.hour; $('hourO').textContent = hh(S.hour); daySeg?.(); }
 
 $('name').value = S.name; $('name').oninput = () => { S.name = $('name').value; save(); };
@@ -328,6 +335,6 @@ $('bRe').onclick = () => { reMe = true; link?.emit('re'); $('bRe').disabled = tr
 function fromHash() { const c = /^#g-[a-z0-9]{5}$/.test(location.hash) && location.hash.slice(3); if (!c || c === code) return; let host = false; try { host = sessionStorage.getItem('duel-host') === c; } catch { /* гост */ } openLink(host ? 'host' : 'guest', c); }
 addEventListener('hashchange', fromHash);
 
-applyQuality(); setHour(S.hour); snd.setVolume(S.volume); ['dot', 'dotColor'].forEach(applySetting); drawGuns(); respawn0(); fromHash(); frame(); $('load').remove();
+applyQuality(); setHour(S.hour); snd.setVolume(S.volume); music(); ['dot', 'dotColor'].forEach(applySetting); drawGuns(); respawn0(); fromHash(); frame(); $('load').remove();
 function respawn0() { me.mag = WEAPONS.map(w => w.mag); me.res = WEAPONS.map(w => w.reserve); }
-window.__duel = { me, M, get opp() { return opp; }, get link() { return link; }, cam, S, setHour, select, scene, gl, get mode() { return mode; } };   // за тестове
+window.__duel = { music: snd.musicInfo, me, M, get opp() { return opp; }, get link() { return link; }, cam, S, setHour, select, scene, gl, get mode() { return mode; } };   // за тестове

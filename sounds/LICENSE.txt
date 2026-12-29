@@ -1,4 +1,4 @@
-All sounds in this folder are CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+The gun and footstep recordings in this folder are CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
 They are free for any use and need no credit. Thanks to the authors anyway:
 
 rifle*.wav   AR-15            The Free Firearm Sound Library
@@ -11,4 +11,8 @@ pistol*.wav  Walther PPQ      The Free Firearm Sound Library (filtered here to s
 step*.wav    footstep00-09    RPG Audio by Kenney
   https://kenney.nl/assets/rpg-audio
 
-Changes: mixed to mono, trimmed, filtered and set to an even loudness.
+hava-nagila.mp3  Traditional Hasidic melody (Hava Nagila), instrumental, no lyrics.
+  Arranged and rendered for this game with FluidSynth and the FluidR3 GM soundfont
+  (Copyright Frank Wen, MIT license).
+
+Changes to the recordings: mixed to mono, trimmed, filtered and set to an even loudness.

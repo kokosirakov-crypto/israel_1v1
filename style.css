@@ -30,7 +30,7 @@ label{font-weight:600}
 #wCode,#wS{margin:0}#wCode b{font-size:30px;letter-spacing:.06em;margin-left:6px}#wS{color:var(--mute);min-height:1.5em}
 claude-share{justify-self:start}
 #keys{margin:auto 0 0;display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;padding-top:12px}#keys div{display:flex;gap:8px;align-items:baseline;font-size:14px}#keys dt{font-weight:800;font-size:18px;white-space:nowrap}#keys dd{margin:0;color:var(--mute)}
-#day{pointer-events:auto;position:absolute;right:clamp(16px,3vw,40px);top:clamp(16px,3vh,30px);width:330px;background:var(--ink);padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}#day .row{grid-column:1/-1}#day label{grid-column:1/-1}#hourO{font:800 22px var(--disp);width:52px;text-align:right}
+#day{pointer-events:auto;position:absolute;right:clamp(16px,3vw,40px);top:clamp(16px,3vh,30px);width:330px;background:var(--ink);padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}#day .row{grid-column:1/-1}#day label{grid-column:1/-1}#hourO,#musO{font:800 22px var(--disp);width:52px;text-align:right}
 
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.75)}.menu #hud{display:none}
 #top{position:absolute;top:0;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;text-shadow:none}
@@ -54,6 +54,7 @@ claude-share{justify-self:start}
 #chat{position:fixed;left:28px;bottom:124px;width:min(340px,calc(100vw - 56px));pointer-events:none;display:grid;gap:6px}
 #chatLog{display:flex;flex-direction:column;gap:3px;max-height:190px;overflow:hidden}#chatLog p{margin:0;align-self:flex-start;flex:none;max-width:100%;overflow-wrap:anywhere;background:rgba(18,20,28,.82);padding:4px 10px;font-size:15px;transition:opacity .4s}#chatLog p.old{opacity:0}#chatLog b{font:inherit;font-weight:700;margin-right:6px}#chatLog .r b{color:#ff7d84}#chatLog .b b{color:#82adff}#chatLog .s{color:var(--mute)}
 #chatF{visibility:hidden}#chat.open #chatF,#chat.over #chatF{visibility:visible;pointer-events:auto}#chat.open p.old,#chat.over p.old{opacity:1}#chat.open #chatLog,#chat.over #chatLog{overflow-y:auto;pointer-events:auto}#chat.over{z-index:1}
+#joke{position:fixed;left:50%;top:32%;transform:translateX(-50%);z-index:3;pointer-events:none;background:var(--paper);color:var(--ink);padding:8px 28px 12px;font:900 clamp(40px,7vh,68px)/1 var(--disp);white-space:nowrap}
 #pause,#over{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,11,16,.55);padding:14px}
 .card{background:var(--ink);width:min(600px,100%);max-height:100%;overflow-y:auto;padding:24px 26px}
 #over .card{width:min(440px,100%)}#oT{font-size:64px;font-weight:900}#over p{margin:0 0 10px;font-size:18px}
