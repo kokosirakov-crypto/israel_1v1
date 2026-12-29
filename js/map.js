@@ -2,34 +2,34 @@
 // Всичко е от кутии по осите, затова сблъсъците и куршумите ползват същите данни.
 import * as THREE from './vendor/three.module.min.js';
 
-export const HX = 14, HZ = 9;           // половин дължина / ширина на арената
+export const HX = 16.5, HZ = 10.5;           // половин дължина / ширина на арената
 export const colliders = [];            // {x0,x1,y0,y1,z0,z1,mat}
 export const SPAWNS = [
-  { x: -12.4, y: 0, z: 0, yaw: -Math.PI / 2 },   // червен
-  { x: 12.4, y: 0, z: 0, yaw: Math.PI / 2 },     // син
+  { x: -14.8, y: 0, z: 0, yaw: -Math.PI / 2 },   // червен
+  { x: 14.8, y: 0, z: 0, yaw: Math.PI / 2 },     // син
 ];
 
 // [вид, x, z, ширина по x, дължина по z, височина, основа]. Всеки ред се повтаря завъртян на 180°.
 const LAYOUT = [
   // купчина пред спауна: двамата не се виждат в началото на рунда
-  ['crate', -9.2, -0.75, 1.5, 1.5, 1.5], ['crate', -9.2, 0.75, 1.5, 1.5, 1.5], ['crate', -9.2, -0.7, 1.3, 1.3, 1.3, 1.5], ['crate', -9.25, 0.65, 1.2, 1.2, 1.2, 1.5],
-  ['brick', -2.7, -2.3, 1.7, 1.5, 1.25],                                   // тухлените блокове в средата
+  ['crate', -11, -0.75, 1.5, 1.5, 1.5], ['crate', -11, 0.75, 1.5, 1.5, 1.5], ['crate', -11, -0.7, 1.3, 1.3, 1.3, 1.5], ['crate', -11.05, 0.65, 1.2, 1.2, 1.2, 1.5],
+  ['brick', -3.3, -2.8, 1.7, 1.5, 1.25],                                   // тухлените блокове в средата
   // сандъци покрай стените
-  ['crate', -6, -8.2, 1.5, 1.5, 1.5], ['crate', -4.45, -8.2, 1.5, 1.5, 1.5], ['crate', -5.3, -8.3, 1.3, 1.3, 1.3, 1.5], ['crate', -6, -6.75, 1.2, 1.2, 1.2],
-  ['crate', -3.3, 8.1, 1.7, 1.7, 1.7], ['crate', -1.65, 8.2, 1.5, 1.5, 1.5], ['crate', -3.2, 8.2, 1.4, 1.4, 1.4, 1.7],
+  ['crate', -7.3, -9.7, 1.5, 1.5, 1.5], ['crate', -5.75, -9.7, 1.5, 1.5, 1.5], ['crate', -6.6, -9.8, 1.3, 1.3, 1.3, 1.5], ['crate', -7.3, -8.25, 1.2, 1.2, 1.2],
+  ['crate', -4.3, 9.6, 1.7, 1.7, 1.7], ['crate', -2.65, 9.7, 1.5, 1.5, 1.5], ['crate', -4.2, 9.7, 1.4, 1.4, 1.4, 1.7],
   // високи купчини, които режат дългите линии
-  ['crate', 0, -5.3, 1.5, 1.5, 1.5], ['crate', 0.05, -5.3, 1.3, 1.3, 1.3, 1.5], ['crate', -4.3, 1, 1.5, 1.5, 1.5], ['crate', -4.3, 0.95, 1.3, 1.3, 1.3, 1.5],
-  ['crate', -6.5, 3.5, 1.5, 1.5, 1.5], ['crate', -6.5, 3.5, 1.3, 1.3, 1.3, 1.5], ['crate', -5.2, 3.75, 1.1, 1.1, 1.1],
-  ['wall', 0.9, -7.6, 0.6, 2.8, 3.2],                                       // порутена преградна стена
+  ['crate', -1.6, -6.3, 1.5, 1.5, 1.5], ['crate', -1.55, -6.3, 1.3, 1.3, 1.3, 1.5], ['crate', -3.5, 0.4, 1.5, 1.5, 1.5], ['crate', -3.5, 0.35, 1.3, 1.3, 1.3, 1.5],
+  ['crate', -6.3, 3.4, 1.5, 1.5, 1.5], ['crate', -6.3, 3.4, 1.3, 1.3, 1.3, 1.5], ['crate', -5, 3.65, 1.1, 1.1, 1.1],
+  ['wall', 1.05, -9.1, 0.6, 2.8, 3.2],                                      // порутена преградна стена
   // ъгли до спауна
-  ['crate', -13.1, -8.1, 1.7, 1.7, 1.7], ['crate', -11.5, -8.2, 1.4, 1.4, 1.4], ['crate', -13.2, 8.2, 1.5, 1.5, 1.5], ['brick', -11.4, 5.4, 1.6, 1.4, 1.2],
-  ['barrel', -13.5, -6.75, 0.7, 0.7, 1.05], ['barrel', -8.2, 8.5, 0.7, 0.7, 1.05],
-  ['post', -7.4, -4.6, 0.36, 0.36, 5.2], ['post', -2.4, 4.6, 0.36, 0.36, 5.2],   // греди, които държат покрива
+  ['crate', -15.6, -9.6, 1.7, 1.7, 1.7], ['crate', -14, -9.7, 1.4, 1.4, 1.4], ['crate', -15.7, 9.7, 1.5, 1.5, 1.5], ['brick', -13.5, 6.4, 1.6, 1.4, 1.2],
+  ['barrel', -16, -8.25, 0.7, 0.7, 1.05], ['barrel', -9.9, 10, 0.7, 0.7, 1.05],
+  ['post', -8.8, -5.4, 0.36, 0.36, 5.2], ['post', -2.9, 5.4, 0.36, 0.36, 5.2],   // греди, които държат покрива
 ];
 const CENTER = [];
 
 // Лампи: [x, z, вид]; tube е висяща луминесцентна, lantern е фенер до арката
-const LAMPS = [['tube', -7, -2.6], ['tube', -2.4, 2.8], ['tube', -7.6, 6], ['lantern', -13.8, -2.35]];
+const LAMPS = [['tube', -8.3, -3], ['tube', -2.9, 3.3], ['tube', -9.2, 7.2], ['lantern', -16.3, -2.35]];
 
 /* ---------- текстури, рисувани в canvas ---------- */
 let seed = 7;
@@ -221,33 +221,33 @@ export function buildMap() {
   for (const s of [-1, 1]) {
     const z = s * (HZ - 0.06);                                              // дългите стени
     for (const y of [3.05, 5.05]) B.plank.beam([-HX, y, z], [HX, y, z], 0.14, 0.24, W1);
-    for (let k = -3; k <= 3; k++) { const x = k * 4.67; B.plank.beam([x, 0.3, z], [x, 5.1, z], 0.24, 0.14, W1, [0, 0, 1]); if (k < 3 && (k + s) % 2) { B.plank.beam([x + 0.2, 3.2, z], [x + 4.4, 4.95, z], 0.1, 0.18, W2); } else if (k < 3) for (const q of [1.55, 3.1]) B.plank.beam([x + q, 3.1, z], [x + q, 5, z], 0.16, 0.1, W2, [0, 0, 1]); }
+    for (let k = -3; k <= 3; k++) { const x = k * HX / 3; B.plank.beam([x, 0.3, z], [x, 5.1, z], 0.24, 0.14, W1, [0, 0, 1]); if (k < 3 && (k + s) % 2) { B.plank.beam([x + 0.2, 3.2, z], [x + 5.2, 4.95, z], 0.1, 0.18, W2); } else if (k < 3) for (const q of [1.83, 3.66]) B.plank.beam([x + q, 3.1, z], [x + q, 5, z], 0.16, 0.1, W2, [0, 0, 1]); }
     // късите стени: арка с врата в цвета на отбора, прозорец над нея и дъсчен фронтон
     const xi = s * HX, X = d => xi - s * d, bx = (d0, d1, y0, y1, z0, z1, tint, o = {}) => B.plain.box(Math.min(X(d0), X(d1)), y0, z0, Math.max(X(d0), X(d1)), y1, z1, { tint, ao: false, bottom: true, ...o });
     bx(0, 0.06, 0, 2.5, -1.5, 1.5, team(s).map(v => v * 0.5)); bx(0, 0.08, 0.4, 2.4, -0.03, 0.03, DARK); for (const q of [-0.75, 0.75]) bx(0, 0.1, 1.15, 1.3, q - 0.5, q + 0.5, team(s));
     for (const q of [-1.85, 1.5]) { B.brick.box(Math.min(X(0), X(0.35)), 0, q, Math.max(X(0), X(0.35)), 2.4, q + 0.35, { fit: true }); }
     bx(0, 0.5, 2.4, 2.68, -2.1, 2.1, CAP);
     B.plank.beam([X(0.06), 3.05, -HZ], [X(0.06), 3.05, HZ], 0.14, 0.24, W1); B.plank.beam([X(0.06), 5.05, -HZ], [X(0.06), 5.05, HZ], 0.14, 0.24, W1);
-    for (const q of [-6.2, -3.1, 3.1, 6.2]) B.plank.beam([X(0.06), 0.3, q], [X(0.06), 5.1, q], 0.14, 0.24, W1, [0, 0, 1]);
-    for (const q of [-1, 1]) B.plank.beam([X(0.06), 3.2, q * 3.3], [X(0.06), 4.95, q * 6], 0.1, 0.18, W2);
+    for (const q of [-7.2, -3.4, 3.4, 7.2]) B.plank.beam([X(0.06), 0.3, q], [X(0.06), 5.1, q], 0.14, 0.24, W1, [0, 0, 1]);
+    for (const q of [-1, 1]) B.plank.beam([X(0.06), 3.2, q * 3.6], [X(0.06), 4.95, q * 6.9], 0.1, 0.18, W2);
     bx(-0.02, 0.05, 3.35, 4.75, -1.25, 1.25, hex('#bfe2f2')); for (let q = -2; q <= 2; q++) bx(0, 0.09, 3.3, 4.8, q * 0.62 - 0.03, q * 0.62 + 0.03, BEAMD); for (const y of [3.3, 4.02, 4.75]) bx(0, 0.09, y - 0.03, y + 0.05, -1.3, 1.3, BEAMD);
     for (let k = 0; k < 6; k++) { const y0 = H + k * (RY - H) / 6, w0 = HZ * (1 - k / 6); B.plank.beam([xi + s * 0.1, y0 + 0.24, -w0], [xi + s * 0.1, y0 + 0.24, w0], 0.2, (RY - H) / 6 + 0.01, [0.75, 0.7, 0.66]); }
     for (const q of [-1, 1]) {                                             // знамена
-      const z0 = q * 4.65; bx(0, 0.05, 1.0, 2.85, z0 - 0.55, z0 + 0.55, team(s)); const m = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.34, 4, 1), new THREE.MeshLambertMaterial({ color: '#f5ead6', side: 2 })); m.position.set(X(0.065), 1.95, z0); m.rotation.y = -s * Math.PI / 2; root.add(m);
+      const z0 = q * 5.3; bx(0, 0.05, 1.0, 2.85, z0 - 0.55, z0 + 0.55, team(s)); const m = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.34, 4, 1), new THREE.MeshLambertMaterial({ color: '#f5ead6', side: 2 })); m.position.set(X(0.065), 1.95, z0); m.rotation.y = -s * Math.PI / 2; root.add(m);
     }
   }
-  for (const s of [-1, 1]) B.plain.box(s * 11 - 0.06, 0, -4, s * 11 + 0.06, 0.008, 4, { tint: team(s), ao: false });   // линия на спауна
+  for (const s of [-1, 1]) B.plain.box(s * 13 - 0.06, 0, -4.5, s * 13 + 0.06, 0.008, 4.5, { tint: team(s), ao: false });   // линия на спауна
   // покривни ферми и дъсчени платна; липсващите пускат небето и слънцето
-  const roofY = z => RY - (RY - H) * Math.abs(z) / HZ, BAY = 28 / 6;
+  const roofY = z => RY - (RY - H) * Math.abs(z) / HZ, BAY = HX / 3;
   for (let k = 0; k <= 6; k++) {
     const x = -HX + k * BAY, e = k === 0 ? 0.15 : k === 6 ? -0.15 : 0;
     B.plank.beam([x + e, H, -HZ], [x + e, H, HZ], 0.2, 0.26, W2);
-    for (const s of [-1, 1]) { B.plank.beam([x + e, H, s * HZ], [x + e, RY, 0], 0.18, 0.22, W2); B.plank.beam([x + e, H, s * 2.4], [x + e, roofY(4.6), s * 4.6], 0.14, 0.14, W2); }
+    for (const s of [-1, 1]) { B.plank.beam([x + e, H, s * HZ], [x + e, RY, 0], 0.18, 0.22, W2); B.plank.beam([x + e, H, s * 2.8], [x + e, roofY(5.4), s * 5.4], 0.14, 0.14, W2); }
     B.plank.beam([x + e, H, 0], [x + e, RY, 0], 0.16, 0.16, W2, [1, 0, 0]);
   }
-  for (const z of [-6, -3, 0, 3, 6]) B.plank.beam([-HX, roofY(z) + 0.14, z], [HX, roofY(z) + 0.14, z], 0.14, 0.12, W2);
+  for (const z of [-7, -3.5, 0, 3.5, 7]) B.plank.beam([-HX, roofY(z) + 0.14, z], [HX, roofY(z) + 0.14, z], 0.14, 0.12, W2);
   const roof = ['110110', '100101', '010010', '010010', '101001', '011011'];    // 1 = здраво платно; редовете са от -z към +z, симетрично при завъртане
-  roof.forEach((row, r) => [...row].forEach((c, k) => { if (c === '0') return; const z0 = -HZ + r * 3, x = -HX + (k + 0.5) * BAY; B.plank.beam([x, roofY(z0) + 0.24, z0], [x, roofY(z0 + 3) + 0.24, z0 + 3], BAY, 0.05, [0.82, 0.78, 0.74]); }));
+  roof.forEach((row, r) => [...row].forEach((c, k) => { if (c === '0') return; const z0 = -HZ + r * 3.5, x = -HX + (k + 0.5) * BAY; B.plank.beam([x, roofY(z0) + 0.24, z0], [x, roofY(z0 + 3.5) + 0.24, z0 + 3.5], BAY, 0.05, [0.82, 0.78, 0.74]); }));
 
   for (const k of ['wall', 'crate', 'brick', 'plank']) root.add(B[k].mesh(mats[k]));
   root.add(B.plain.mesh(plain));
@@ -282,12 +282,12 @@ export function buildMap() {
       mk(new THREE.BoxGeometry(0.16, 0.26, 0.16), bulbMat, lx, 2.2, z); mk(new THREE.ConeGeometry(0.17, 0.14, 4).rotateY(Math.PI / 4), iron, lx, 2.4, z); mk(new THREE.BoxGeometry(0.2, 0.04, 0.2), iron, lx, 2.06, z);
     }
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); glow.position.set(lx, ly + (kind === 'tube' ? 0.05 : 0.1), z); glow.scale.setScalar(kind === 'tube' ? 2.6 : 1.3); root.add(glow);
-    const light = new THREE.PointLight(kind === 'tube' ? '#ffdcae' : '#ffb067', 0, 12, 1.5); light.position.set(lx, ly - 0.1, z); light.userData.k = kind === 'tube' ? 30 : 12; root.add(light); lamps.push({ light, glow });
+    const light = new THREE.PointLight(kind === 'tube' ? '#ffdcae' : '#ffb067', 0, 14, 1.5); light.position.set(lx, ly - 0.1, z); light.userData.k = kind === 'tube' ? 30 : 12; root.add(light); lamps.push({ light, glow });
   }
 
   /* сини платнища под покрива */
   const tarp = new THREE.MeshLambertMaterial({ color: '#2f6f8f', side: THREE.DoubleSide });
-  for (const [x0, x1, z0, z1, sag] of [[-13.6, -9.6, -7.6, -2.8, 1.0], [-0.4, 4.3, -5, 0.4, 0.75], [-4.9, -0.3, 6.1, 8.8, 0.5]]) for (const s of [1, -1]) {
+  for (const [x0, x1, z0, z1, sag] of [[-16.1, -11.4, -9, -3.4, 1.0], [-0.4, 5.1, -5.9, 0.4, 0.75], [-5.8, -0.3, 7.2, 10.3, 0.5]]) for (const s of [1, -1]) {
     const N = 14, g = new THREE.PlaneGeometry(1, 1, N, N), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const u = p.getX(i) + 0.5, v = p.getY(i) + 0.5; p.setXYZ(i, s * (x0 + (x1 - x0) * u), 5.05 + v * 0.35 - Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * sag + Math.sin(u * 17 + v * 5) * 0.035, s * (z0 + (z1 - z0) * v)); }
     g.computeVertexNormals(); const m = new THREE.Mesh(g, tarp); m.castShadow = m.receiveShadow = true; root.add(m);
@@ -297,7 +297,7 @@ export function buildMap() {
   const leafG = new THREE.CircleGeometry(0.13, 5), leaves = [], q = new THREE.Quaternion(), e = new THREE.Euler();
   const clump = (x, y, z, wx, wz, drop, n) => { for (let i = 0; i < n; i++) { const a = rnd() - 0.5, d = rnd() * rnd() * drop * (0.35 + Math.abs(Math.cos(a * 7 + x)) * 0.8), S = 0.7 + rnd() * 0.9; leaves.push([new THREE.Matrix4().compose(new THREE.Vector3(x + a * wx + (rnd() - .5) * .16, y + 0.18 - d, z + a * wz + (rnd() - .5) * .16), q.setFromEuler(e.set(rnd() * 3, rnd() * 6, rnd() * 6)), new THREE.Vector3(S, S, S)), rnd()]); } };
   for (const s of [1, -1]) {
-    clump(s * 13.75, 5.1, s * 2.6, 0, 3.6, 1.9, 170); clump(s * 13.7, 5.1, s * 7.6, 0, 2.6, 2.6, 150); clump(s * 9.5, 5.1, s * 8.7, 4.5, 0, 2.2, 190); clump(s * -3.5, 5.1, s * -8.7, 3.4, 0, 1.6, 120); clump(s * 4.7, 5.25, s * 2, 0, 4, 0.9, 110); clump(s * 0.9, 3.25, s * -7.4, 0.3, 2.2, 1.2, 70);
+    clump(s * 16.25, 5.1, s * 3, 0, 4, 1.9, 180); clump(s * 16.2, 5.1, s * 8.9, 0, 2.8, 2.6, 160); clump(s * 11.2, 5.1, s * 10.2, 5, 0, 2.2, 200); clump(s * -4.1, 5.1, s * -10.2, 3.8, 0, 1.6, 130); clump(s * 5.5, 5.25, s * 2.4, 0, 4.4, 0.9, 120); clump(s * 1.05, 3.25, s * -8.9, 0.3, 2.2, 1.2, 70);
   }
   const lm = new THREE.InstancedMesh(leafG, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), leaves.length), c1 = new THREE.Color();
   leaves.forEach(([m, t], i) => { lm.setMatrixAt(i, m); lm.setColorAt(i, c1.set('#3f7a33').lerp(new THREE.Color('#9cc24a'), t * t)); }); lm.castShadow = true; root.add(lm);

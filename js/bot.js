@@ -15,14 +15,15 @@ export function findPath(x0, z0, x1, z1) {
   const out = []; if (from[g] < 0 && g !== s) return out; for (let u = g; u !== s && u >= 0; u = from[u]) out.push({ x: -HX + (u % NX + .5) * C, z: -HZ + ((u / NX | 0) + .5) * C }); return out.reverse();
 }
 const LEVEL = [{ react: .62, err: 4.2, turn: 5, hs: .06 }, { react: .4, err: 2.5, turn: 8, hs: .2 }, { react: .24, err: 1.4, turn: 13, hs: .42 }];
-const POI = [[-8, -6.5], [-4, -5.4], [0, 0], [4, 0.5], [-4, 0.5], [0, 3.4], [0, -3.4], [8, 6.5], [4, 5.4], [10.8, 3], [-10.8, -3], [9, -6], [-9, 6.4], [-6.5, 6], [6.5, -6], [12, 6.5], [-0.4, 6], [0.4, -5.6]];
+const POI = [[-9.5, -7.7], [-4.8, -6.4], [0, 0], [4.8, 0.6], [-4.8, 0.6], [0, 4], [0, -4], [9.5, 7.7], [4.8, 6.4], [12.8, 3.5], [-12.8, -3.5], [10.6, -7], [-10.6, 7.5], [-7.7, 7], [7.7, -7], [14.3, 7.7], [-0.5, 7.6], [0.5, -7.6]];
 
 export class Bot {
-  constructor(level, cb) { this.L = LEVEL[level]; this.cb = cb; this.b = makeBody(); this.ready = true; this.alive = true; this.hp = HP; this.yaw = this.pitch = 0; this.weapon = 0; }
-  spawn(s, round) { Object.assign(this.b, makeBody(), { x: s.x, z: s.z }); this.yaw = s.yaw; this.pitch = 0; this.alive = true; this.hp = HP; this.weapon = [0, 1, 0, 2][round % 4]; this.ammo = WEAPONS[this.weapon].mag; this.path = []; this.seen = 0; this.last = null; this.cool = 0; this.rel = 0; this.burst = 0; this.strafe = 0; this.st = 0; this.err = { a: 0, b: 0, t: 0 }; this.crouchT = 0; this.aimHead = false; }
+  constructor(level, cb) { this.L = LEVEL[level]; this.level = level; this.cb = cb; this.b = makeBody(); this.ready = true; this.alive = true; this.hp = HP; this.yaw = this.pitch = 0; this.weapon = 0; }
+  spawn(s, round) { Object.assign(this.b, makeBody(), { x: s.x, z: s.z }); this.yaw = s.yaw; this.pitch = 0; this.alive = true; this.hp = HP; this.weapon = [0, 1, 0, 2][round % 4]; this.ammo = WEAPONS[this.weapon].mag; this.path = []; this.seen = 0; this.last = null; this.cool = 0; this.rel = 0; this.dome = 0; this.domed = false; this.burst = 0; this.strafe = 0; this.st = 0; this.err = { a: 0, b: 0, t: 0 }; this.crouchT = 0; this.aimHead = false; }
+  get shield() { return this.dome > 0; }
   get x() { return this.b.x; } get y() { return this.b.y; } get z() { return this.b.z; } get vx() { return this.b.vx; } get vz() { return this.b.vz; } get ground() { return this.b.ground; } get crouch() { return this.b.crouch; } get reload() { return this.rel > 0; }
   update(dt, P, live) {   // P: играчът {x,y,z,yaw,crouch,alive,noisy}
-    if (!this.alive) return; const b = this.b, w = WEAPONS[this.weapon], me = { x: b.x, y: eyeY(b), z: b.z };
+    if (!this.alive) return; this.dome = Math.max(0, this.dome - dt); const b = this.b, w = WEAPONS[this.weapon], me = { x: b.x, y: eyeY(b), z: b.z };
     let wx = 0, wz = 0, sp = w.speed, jump = false, crouch = false, ty = this.yaw, tp = 0;
     if (this.rel > 0 && (this.rel -= dt) <= 0) { this.rel = 0; this.ammo = w.mag; }
     if (live) {
@@ -55,5 +56,5 @@ export class Bot {
     const r = Math.min(1, dt * this.L.turn); this.yaw += Math.atan2(Math.sin(ty - this.yaw), Math.cos(ty - this.yaw)) * r; this.pitch += (tp - this.pitch) * r;
     this.walk = !!this.slow && !this.seen; moveBody(b, wx, wz, sp * (crouch ? .5 : 1), jump, crouch, dt);
   }
-  hurt(d) { if (!this.alive) return false; this.hp -= d; if (this.hp <= 0) { this.hp = 0; this.alive = false; return true; } this.last = this.last || null; return false; }
+  hurt(d, w) { if (!this.alive || (this.dome > 0 && w !== 3)) return false; this.hp -= d; if (this.hp <= 0) { this.hp = 0; this.alive = false; return true; } if (!this.domed && Math.random() < [.3, .6, .9][this.level]) { this.domed = true; this.dome = 4; this.cb.dome?.(); } return false; }
 }

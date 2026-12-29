@@ -48,6 +48,11 @@ export function shot(w, pos, muffled) {
   else if (w === 2) { const b = bus(.42, pos, muffled); nz(b, t, .11, 2100, .9, .9, 'bandpass', 600); tone(b, t, .07, 240, 70, .6); nz(b, t + .045, .03, 4800, 3, .28); }
   else { const b = bus(.4, pos, muffled); nz(b, t, .17, 700, 1.2, .7, 'bandpass', 2800); }
 }
+export function launch(pos, muffled) { if (!ok()) return; const t = ctx.currentTime, b = bus(pos ? 1.1 : .75, pos, muffled); nz(b, t, .12, 2400, .5, 1.1, 'lowpass', 500); tone(b, t, .22, 150, 45, .9); nz(b, t + .05, .8, 900, .8, .5, 'bandpass', 2600); }
+export function boom(pos, muffled) { if (!ok()) return; const t = ctx.currentTime, b = bus(1.9, pos, muffled); nz(b, t, .09, 5200, .4, 1, 'lowpass', 1200); nz(b, t, 1.5, 900, .5, 1.3, 'lowpass', 70); tone(b, t, .7, 110, 26, 1.3); nz(b, t + .12, 1.1, 320, .7, .5, 'lowpass', 60); }
+export function dome(pos, muffled) { if (!ok()) return; const t = ctx.currentTime, b = bus(pos ? .8 : .4, pos, muffled); tone(b, t, .5, 180, 720, .5, 'triangle'); tone(b, t + .06, .6, 270, 1080, .3); nz(b, t, .5, 700, 2, .4, 'bandpass', 3800); }
+export function ping(pos) { if (!ok()) return; const t = ctx.currentTime, b = bus(pos ? .7 : .35, pos); tone(b, t, .18, 2300 + Math.random() * 500, 1500, .5, 'triangle'); tone(b, t, .3, 760, 700, .25); }
+export function ready() { if (!ok()) return; const t = ctx.currentTime, b = bus(.3); [392, 587, 784].forEach((f, i) => tone(b, t + i * .09, .3, f, f, .4, 'square')); }
 // foot: 0 = ляв крак, 1 = десен; двата крака имат различни записи
 export function step(pos, muffled, wood, foot = 0) { if (!ok()) return; const t = ctx.currentTime, b = bus(pos ? 1.5 : .42, pos, muffled); if (play('step', (Math.random() * 5 | 0) * 2 + foot, b, (wood ? .8 : 1) * (.95 + Math.random() * .1))) return; nz(b, t, .075, wood ? 480 : 760, .8, .75, 'lowpass', 180); tone(b, t, .06, 110 + Math.random() * 25, 55, .5); nz(b, t + .015, .04, 2600, 1, .1); }
 export function land(pos, muffled) { if (!ok()) return; const t = ctx.currentTime, b = bus(pos ? 1 : .35, pos, muffled); nz(b, t, .14, 600, .6, .9, 'lowpass', 110); tone(b, t, .11, 100, 40, .7); }

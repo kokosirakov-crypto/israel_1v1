@@ -95,13 +95,13 @@ export class Link {
 // Плавно движение на противника: показва го с малко закъснение между два получени кадъра.
 export class Remote {
   constructor() { this.reset(); }
-  reset() { this.b = []; this.off = null; this.gap = 35; this.jit = 8; this.la = 0; this.delay = 80; Object.assign(this, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, crouch: 0, vx: 0, vz: 0, ground: true, alive: true, weapon: 0, hp: 150, deadRid: 0, ads: false, walk: false, reload: false, ready: false }); }
+  reset() { this.b = []; this.off = null; this.gap = 35; this.jit = 8; this.la = 0; this.delay = 80; Object.assign(this, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, crouch: 0, vx: 0, vz: 0, ground: true, alive: true, weapon: 0, hp: 200, shield: false, deadRid: 0, ads: false, walk: false, reload: false, ready: false }); }
   push(s, t) {
     const n = now(), o = n - t; this.off = this.off === null ? o : o < this.off ? o : this.off + Math.min(.4, (o - this.off) * .01);
     if (this.la) { const g = Math.min(250, n - this.la); this.gap += (g - this.gap) * .06; this.jit += (Math.abs(g - this.gap) - this.jit) * .06; } this.la = n;
     const L = this.b[this.b.length - 1]; if (L && Math.hypot(s[0] - L.s[0], s[2] - L.s[2]) > 5) this.b = [];
     this.b.push({ t, s }); if (this.b.length > 40) this.b.shift(); this.ready = true;
-    this.weapon = Math.max(0, Math.min(3, s[7] | 0)); this.hp = s[8]; this.deadRid = s[9]; this.tele = s[10];
+    this.weapon = Math.max(0, Math.min(4, s[7] | 0)); this.hp = s[8]; this.deadRid = s[9]; this.tele = s[10];
   }
   update(dt) {
     if (!this.b.length) return; const want = Math.min(220, Math.max(45, this.gap * 1.5 + this.jit * 2)); this.delay += (want - this.delay) * Math.min(1, dt * 2);
@@ -109,7 +109,7 @@ export class Remote {
     const A = b[0], B = b[1] || A, d = B.t - A.t, k = d > 0 ? Math.max(0, Math.min(1.8, (T - A.t) / d)) : 0, a = A.s, c = B.s, m = (i, K = k) => a[i] + (c[i] - a[i]) * K;
     const dy = Math.atan2(Math.sin(c[3] - a[3]), Math.cos(c[3] - a[3])), k1 = Math.min(1, k);
     this.x = m(0); this.y = Math.max(0, m(1, k1)); this.z = m(2); this.yaw = a[3] + dy * k1; this.pitch = m(4, k1); this.crouch = m(5, k1);
-    const f = (k > .5 ? c : a)[6]; this.ground = !!(f & 1); this.ads = !!(f & 2); this.walk = !!(f & 4); this.reload = !!(f & 8);
+    const f = (k > .5 ? c : a)[6]; this.ground = !!(f & 1); this.ads = !!(f & 2); this.walk = !!(f & 4); this.reload = !!(f & 8); this.shield = !!(f & 16);
     const q = Math.min(1, dt * 14), vx = d > 0 && k < 1.8 ? (c[0] - a[0]) / d * 1000 : 0, vz = d > 0 && k < 1.8 ? (c[2] - a[2]) / d * 1000 : 0; this.vx += (vx - this.vx) * q; this.vz += (vz - this.vz) * q;
   }
   head() { return headAt(this); }

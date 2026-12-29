@@ -20,7 +20,7 @@ export class Sky {
     this.scene = scene;
     this.sun = new THREE.DirectionalLight('#fff', 3);
     this.sun.castShadow = true;
-    const c = this.sun.shadow.camera; c.left = -18; c.right = 18; c.top = 18; c.bottom = -18; c.near = 1; c.far = 90;
+    const c = this.sun.shadow.camera; c.left = -21; c.right = 21; c.top = 21; c.bottom = -21; c.near = 1; c.far = 90;
     this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.03;
     this.hemi = new THREE.HemisphereLight('#fff', '#888', 1.4);
     scene.add(this.sun, this.sun.target, this.hemi);

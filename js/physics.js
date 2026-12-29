@@ -82,6 +82,7 @@ function cyl(o, d, x, z, r, y0, y1) {
   const b = X * d.x + Z * d.z, c = X * X + Z * Z - r * r, q = b * b - a * c; if (q < 0) return Infinity;
   const t = (-b - Math.sqrt(q)) / a, y = o.y + d.y * t; return t > 0 && y >= y0 && y <= y1 ? t : Infinity;
 }
+export const rayDome = (o, d, p) => sphere(o, d, p.x, p.y + .95, p.z, 1.35);   // куполът на щита
 // Къде е главата спрямо краката; същите числа ползва и моделът на героя
 export const headAt = p => { const c = p.crouch || 0, f = 0.05 + 0.1 * c; return { x: p.x - Math.sin(p.yaw) * f, y: p.y + 1.6 - 0.5 * c, z: p.z - Math.cos(p.yaw) * f }; };
 export function rayPlayer(o, d, p) {

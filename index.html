@@ -6,7 +6,8 @@
 <meta name="claude:search" content="Israel 1v1: a browser 3D first-person shooter for two players. Red against blue in a small mirrored arena with crates and lamps, four weapons, a scope, time of day and FPS settings. One player creates a game and sends the link, the other joins. Training against a bot included.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800;900&family=Sofia+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400;900&family=Sofia+Sans:wght@400;600;700&display=swap">
+<link rel="icon" type="image/svg+xml" href="img/flag.svg"><link rel="alternate icon" type="image/png" href="img/flag.png"><link rel="apple-touch-icon" href="img/flag.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="menu">
@@ -20,35 +21,39 @@
   <div id="feed" aria-live="polite"></div>
   <div id="big"><b id="bigT"></b><span id="bigS"></span></div>
   <div id="hit"><i></i><i></i><i></i><i></i></div><div id="cross"></div><div id="dot"></div>
-  <div id="life"><b id="hp">150</b><div class="bar"><i id="hpbar"></i></div></div>
+  <div id="life">
+    <div class="st a"><img src="img/shield.svg" alt="Shield"><b id="arm">100</b><div class="bar"><i id="armbar"></i></div></div>
+    <div class="st h"><img src="img/heart.svg" alt="Health"><b id="hp">100</b><div class="bar"><i id="hpbar"></i></div></div>
+  </div>
+  <div id="abil"><div id="abZ" class="ready"><img src="img/dome.svg" alt="Iron Dome"><b id="zT">Z</b></div><div id="abX" class="used"><img src="img/rocket.svg" alt="RPG"><b>X</b><span id="pips"><i></i><i></i></span></div></div>
   <div id="ammo"><b id="mag">25</b><span id="res">75</span></div>
   <ol id="guns"></ol>
   <div id="note"></div>
 </div>
 
-<main id="home">
-  <section class="slab">
-    <h1>Israel 1v1</h1>
-    <p class="lead">One on one. Red against blue, a small arena, four weapons.</p>
-    <div id="pMain">
-      <label for="name">Name</label><input id="name" maxlength="14" autocomplete="off" placeholder="Player" spellcheck="false">
-      <div class="row"><label for="target">First to</label><div class="seg" id="target"></div></div>
-      <button id="bCreate" class="go red">Create game</button>
-      <form id="joinF"><input id="code" maxlength="80" autocomplete="off" placeholder="Code or link" aria-label="Game code or link" spellcheck="false"><button class="go blue">Join</button></form>
-      <div class="row"><button id="bBot" class="line">Training</button><div class="seg" id="bot" role="group" aria-label="Bot level"></div></div>
-      <div class="row"><button id="bSet" class="line">Settings</button><button id="bFull" class="line">Fullscreen</button></div>
-    </div>
-    <div id="pWait" hidden>
-      <h2 id="wT">Send the link to a friend</h2>
-      <div id="wLink"><input id="link" readonly aria-label="Game link"><button id="bCopy" class="go red">Copy</button></div>
-      <p id="wCode"></p><p id="wS" role="status"></p>
-      <claude-share></claude-share>
-      <button id="bBack" class="line">Back</button>
-    </div>
-    <dl id="keys"><div><dt>W A S D</dt><dd>move</dd></div><div><dt>Ctrl / C</dt><dd>crouch</dd></div><div><dt>Shift</dt><dd>silent walk</dd></div><div><dt>Space</dt><dd>jump</dd></div><div><dt>Right click</dt><dd>scope</dd></div><div><dt>R</dt><dd>reload</dd></div><div><dt>1 2 3 4</dt><dd>weapons</dd></div><div><dt>N</dt><dd>day / night</dd></div><div><dt>Enter</dt><dd>chat</dd></div></dl>
-  </section>
-  <section id="day"><label for="hour">Time of day</label><div class="row"><div class="seg" id="dayseg"></div></div><input id="hour" type="range" min="0" max="24" step="0.25"><output id="hourO"></output><label for="mus">Music</label><input id="mus" type="range" min="0" max="1" step="0.05"><output id="musO"></output></section>
-</main>
+<main id="home"><div class="sheet"><section class="paper">
+  <h1><img src="img/flag.svg" alt="">Israel <span>1v1</span></h1>
+  <div id="pMain">
+    <label class="who">Playing as <input id="name" maxlength="14" autocomplete="off" placeholder="Player" spellcheck="false"></label>
+    <button class="mi" aria-expanded="false" aria-controls="s1">Play a friend</button>
+    <div class="sub" id="s1" hidden><div class="row"><span id="ftL">First to</span><div class="seg" id="target" role="group" aria-labelledby="ftL"></div></div><button id="bCreate" class="go">Get a link</button></div>
+    <button class="mi" aria-expanded="false" aria-controls="s2">Join with a code</button>
+    <div class="sub" id="s2" hidden><form id="joinF"><input id="code" maxlength="80" autocomplete="off" placeholder="Code or link" aria-label="Game code or link" spellcheck="false"><button class="go">Join</button></form></div>
+    <button class="mi" aria-expanded="false" aria-controls="s3">Practice</button>
+    <div class="sub" id="s3" hidden><div class="seg" id="bot" role="group" aria-label="Bot level"></div><button id="bBot" class="go">Start</button></div>
+    <button class="mi" id="bSet">Settings</button>
+    <button class="mi" aria-expanded="false" aria-controls="keys">Controls</button>
+    <dl class="sub" id="keys" hidden><div><dt>Z</dt><dd>Iron Dome, once a round</dd></div><div><dt>X</dt><dd>RPG, every 2 kills</dd></div><div><dt>W A S D</dt><dd>move</dd></div><div><dt>Shift</dt><dd>walk quietly</dd></div><div><dt>Ctrl / C</dt><dd>crouch</dd></div><div><dt>Space</dt><dd>jump</dd></div><div><dt>1 2 3 4</dt><dd>weapons</dd></div><div><dt>Right click</dt><dd>scope</dd></div><div><dt>R</dt><dd>reload</dd></div><div><dt>N</dt><dd>day / night</dd></div><div><dt>Enter</dt><dd>chat</dd></div></dl>
+  </div>
+  <div id="pWait" hidden>
+    <h2 id="wT">Send the link to a friend</h2>
+    <div id="wLink"><input id="link" readonly aria-label="Game link"><button id="bCopy" class="go">Copy</button></div>
+    <p id="wCode"></p><p id="wS" role="status"></p>
+    <claude-share></claude-share>
+    <button id="bBack" class="mi">Back</button>
+  </div>
+  <p class="foots"><button id="bMus">Music is on</button><button id="bFull">Fullscreen</button><small>A parody. Nobody shown here had anything to do with it.</small></p>
+</section></div></main>
 
 <div id="chat" hidden><div id="chatLog" role="log" aria-label="Chat messages"></div><form id="chatF"><input id="chatI" maxlength="120" autocomplete="off" spellcheck="false" placeholder="Message, then Enter" aria-label="Message to your opponent"></form></div>
 <div id="joke" role="alert" hidden>haha very funny</div>
