@@ -123,7 +123,7 @@ function netEvent(type, a) {
   else if (type === 'shot') { if (WEAPONS[a[0]]) remoteShot(a[0], { x: a[1], y: a[2], z: a[3] }, a[4] ? { axis: 'xyz'[a[4] - 1], sign: a[5], mat: a[6] } : null); }
   else if (type === 'hit') { if (a[0] === M.rid && WEAPONS[a[3]]) takeHit(clamp(a[1], 0, 200), a[2], a[3]); }
   else if (type === 'die') { if (a[0] === M.rid) killed(a[1], a[2] === 'head'); }
-  else if (type === 'msg') { const s = cleanMsg(a[0]); if (s && mode === 'game' && !rude(s)) { addChat(1 - me.team, s); snd.message(); } }
+  else if (type === 'msg') { const s = cleanMsg(a[0]); if (s && mode === 'game') { addChat(1 - me.team, s); snd.message(); } }
   else if (type === 're') { reOpp = true; if (M.phase === 'over') $('oD').textContent = 'Your opponent wants a rematch.'; }
 }
 
@@ -236,12 +236,12 @@ function addChat(team, s) {   // team: 0 червен, 1 син, -1 съобще
   const L = $('chatLog'), p = document.createElement('p'); p.className = team < 0 ? 's' : team ? 'b' : 'r'; if (team >= 0) p.append(Object.assign(document.createElement('b'), { textContent: names[team] + ':' })); p.append(s);
   L.append(p); while (L.children.length > 40) L.firstChild.remove(); L.scrollTop = L.scrollHeight; setTimeout(() => { p.classList.add('old'); }, 9000);
 }
-let jokeT; function joke() { $('joke').hidden = false; clearTimeout(jokeT); jokeT = setTimeout(() => { $('joke').hidden = true; }, 3000); }   // нецензурното не се праща
+let jokeT; function joke() { $('joke').hidden = false; clearTimeout(jokeT); jokeT = setTimeout(() => { $('joke').hidden = true; }, 3000); }   // вижда го само авторът; съобщението пак се праща
 function openChat() { keys.clear(); mouse.l = mouse.r = false; $('chat').classList.add('open'); $('chatI').focus({ preventScroll: true }); $('chatLog').scrollTop = 1e6; }
 function closeChat() { $('chat').classList.remove('open'); if (typing()) { $('chatI').blur(); canvas.focus({ preventScroll: true }); } $('chatLog').scrollTop = 1e6; }
 $('chatF').onsubmit = e => {
-  e.preventDefault(); const s = cleanMsg($('chatI').value); if (!s) return closeChat(); if (rude(s)) { $('chatI').value = ''; closeChat(); return joke(); } if (!link?.open) return toast('Not connected. Your message was not sent.');
-  link.emit('msg', s); addChat(me.team, s); $('chatI').value = ''; closeChat();
+  e.preventDefault(); const s = cleanMsg($('chatI').value); if (!s) return closeChat(); if (!link?.open) return toast('Not connected. Your message was not sent.');
+  if (rude(s)) joke(); link.emit('msg', s); addChat(me.team, s); $('chatI').value = ''; closeChat();
 };
 $('chatI').onfocus = () => $('chat').classList.add('open'); $('chatI').onblur = () => $('chat').classList.remove('open');
 
