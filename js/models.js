@@ -1,0 +1,176 @@
+// Моделите на оръжията и на героите: сглобени от прости форми, без външни файлове.
+import * as THREE from './vendor/three.module.min.js';
+import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
+
+export const TEAM = [{ name: 'Червен', main: '#e2313c', dark: '#7d1822', glow: '#ff7a6b' }, { name: 'Син', main: '#2a6ff0', dark: '#163a86', glow: '#6fc3ff' }];
+
+const std = (color, rough = 0.55, metal = 0.15, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o });
+const G = { black: () => std('#24262d', .6), gun: () => std('#3a3e48', .45, .35), steel: () => std('#c6cad1', .35, .3), dark: () => std('#17191f', .7), lens: () => new THREE.MeshBasicMaterial({ color: '#7fd4ff', transparent: true, opacity: 0.07, depthWrite: false }) };
+const rb = (w, h, d, r = 0.006) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, Math.min(w, h, d) * 0.45));
+const tube = (r, len, r2 = r, seg = 18) => new THREE.CylinderGeometry(r2, r, len, seg).rotateX(-Math.PI / 2);
+function put(g, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m;
+}
+function optic(g, y, z, m, w = 0.074, h = 0.06) {   // отворена рамка, през която се вижда точката
+  const t = 0.005, d = 0.022;
+  put(g, rb(w, t, d, .002), m, 0, y + h / 2, z); put(g, rb(w, t, d, .002), m, 0, y - h / 2, z);
+  put(g, rb(t, h, d, .002), m, -w / 2, y, z); put(g, rb(t, h, d, .002), m, w / 2, y, z);
+  put(g, new THREE.PlaneGeometry(w, h), G.lens(), 0, y, z).castShadow = false;
+}
+
+/* Начало на координатите: дясната ръка. Дулото сочи към -Z. */
+function rifle(acc) {
+  const g = new THREE.Group(), gun = G.gun(), blk = G.black(), dk = G.dark(), a = std(acc, .5), lt = std('#b4b3b2', .6);
+  put(g, rb(.036, .115, .05, .012), dk, 0, -.05, .015, .32);
+  put(g, rb(.044, .055, .25), blk, 0, .025, -.075); put(g, rb(.04, .044, .3, .01), lt, 0, .074, -.15);
+  put(g, rb(.05, .012, .3, .003), a, 0, .056, -.11);
+  put(g, rb(.024, .03, .2), blk, 0, .055, .13); put(g, rb(.04, .125, .05, .012), blk, 0, .035, .245, -.08);
+  put(g, rb(.05, .06, .25, .012), blk, 0, .07, -.39); put(g, rb(.034, .014, .26, .003), gun, 0, .106, -.38);
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) put(g, rb(.004, .018, .034, .001), a, s * .0255, .072, -.31 - i * .05);
+  put(g, tube(.011, .2), gun, 0, .075, -.6); put(g, tube(.018, .075), dk, 0, .075, -.69); put(g, tube(.0195, .01), a, 0, .075, -.66);
+  put(g, rb(.012, .006, .06, .002), dk, 0, -.028, -.06); put(g, rb(.012, .03, .006, .002), dk, 0, -.014, -.09); put(g, rb(.006, .024, .008, .002), gun, 0, -.006, -.055, -.3);
+  const mag = new THREE.Group(); put(mag, rb(.028, .09, .068, .006), blk, 0, -.04, 0, -.1); put(mag, rb(.028, .08, .066, .006), blk, 0, -.115, -.016, -.32); put(mag, rb(.03, .014, .07, .004), a, 0, -.15, -.03, -.36);
+  mag.position.set(0, .0, -.145); g.add(mag);
+  put(g, rb(.024, .03, .06, .004), dk, 0, .108, -.1); optic(g, .154, -.1, dk);
+  put(g, rb(.03, .03, .03, .006), blk, 0, .03, -.44);
+  return { g, mag, gripL: [0, .035, -.36], muzzle: [0, .075, -.75], sight: .154, dist: .27, hip: [.145, -.175, -.37] };
+}
+function smg(acc) {
+  const g = new THREE.Group(), blk = G.black(), dk = G.dark(), gun = G.gun(), a = std(acc, .5), lt = std('#8b93a1', .5, .25);
+  put(g, rb(.036, .11, .046, .012), dk, 0, -.05, .012, .22);
+  put(g, rb(.048, .075, .27, .012), blk, 0, .05, -.09); put(g, rb(.05, .026, .2, .006), lt, 0, .078, -.08); put(g, rb(.052, .01, .1, .002), a, 0, .056, -.05);
+  put(g, tube(.026, .2), dk, 0, .06, -.32); for (let i = 0; i < 4; i++) put(g, tube(.0275, .012), gun, 0, .06, -.25 - i * .045);
+  put(g, rb(.04, .03, .1, .008), blk, 0, .018, -.24); put(g, rb(.026, .07, .034, .01), dk, 0, -.025, -.25, .12);
+  put(g, tube(.006, .16), gun, .016, .045, .11); put(g, tube(.006, .16), gun, -.016, .045, .11); put(g, rb(.046, .09, .022, .008), blk, 0, .02, .19);
+  put(g, rb(.012, .006, .055, .002), dk, 0, -.022, -.05); put(g, rb(.012, .025, .006, .002), dk, 0, -.01, -.078);
+  const mag = new THREE.Group(); put(mag, rb(.024, .17, .04, .005), gun, 0, -.08, 0, -.06); put(mag, rb(.028, .014, .046, .004), a, 0, -.165, .005, -.06); mag.position.set(0, .02, -.135); g.add(mag);
+  put(g, rb(.024, .026, .05, .004), dk, 0, .098, -.09); optic(g, .139, -.09, dk, .07, .056);
+  return { g, mag, gripL: [0, .0, -.25], muzzle: [0, .06, -.43], sight: .139, dist: .26, hip: [.14, -.165, -.35] };
+}
+function pistol() {   // светъл затвор, тъмна дръжка и дълъг заглушител
+  const g = new THREE.Group(), st = G.steel(), blk = G.black(), dk = G.dark(), gun = G.gun(), mid = std('#878c96', .45, .3);
+  put(g, rb(.031, .11, .05, .012), dk, 0, -.047, .014, .26); for (let i = 0; i < 5; i++) put(g, rb(.033, .005, .036, .002), blk, 0, -.022 - i * .015, .008 + i * .004, .26);
+  put(g, rb(.029, .026, .185, .005), mid, 0, .016, -.07); put(g, rb(.033, .038, .215, .008), st, 0, .047, -.068);
+  put(g, rb(.035, .012, .1, .003), mid, 0, .04, -.12); for (let i = 0; i < 6; i++) put(g, rb(.0345, .026, .004, .001), mid, 0, .049, .006 + i * .0068);
+  put(g, rb(.0345, .012, .035, .002), dk, 0, .056, -.055);
+  put(g, tube(.0195, .185, .0185, 24), gun, 0, .045, -.27); put(g, tube(.021, .014), st, 0, .045, -.183); put(g, tube(.0205, .01), dk, 0, .045, -.345); put(g, tube(.0125, .004), dk, 0, .045, -.3635);
+  for (let i = 0; i < 3; i++) put(g, tube(.0202, .006), dk, 0, .045, -.225 - i * .03);
+  put(g, rb(.01, .005, .055, .002), dk, 0, -.028, -.045); put(g, rb(.01, .034, .006, .002), dk, 0, -.012, -.073); put(g, rb(.005, .022, .007, .002), dk, 0, -.006, -.042, -.25);
+  for (const s of [-1, 1]) put(g, rb(.007, .01, .008, .001), dk, s * .0085, .07, .028); put(g, rb(.005, .01, .008, .001), dk, 0, .07, -.165);
+  const mag = new THREE.Group(); put(mag, rb(.024, .1, .036, .004), blk, 0, -.05, 0); put(mag, rb(.032, .012, .052, .004), mid, 0, -.102, .002); mag.position.set(0, -.002, .0); mag.rotation.x = .26; g.add(mag);
+  return { g, mag, gripL: [-.022, -.05, .0], muzzle: [0, .045, -.38], sight: .088, dist: .36, hip: [.125, -.135, -.4] };
+}
+function knife(acc) {
+  const g = new THREE.Group(), dk = G.dark(), a = std(acc, .5), st = std('#dfe3e8', .25, .35);
+  put(g, rb(.026, .034, .13, .01), dk, 0, 0, .01); for (let i = 0; i < 4; i++) put(g, rb(.028, .036, .008, .003), a, 0, 0, -.025 + i * .024);
+  put(g, rb(.02, .07, .014, .005), a, 0, 0, -.062); put(g, rb(.02, .03, .02, .006), a, 0, 0, .083);
+  const s = new THREE.Shape(); s.moveTo(0, -.017); s.lineTo(.15, -.019); s.quadraticCurveTo(.2, -.012, .232, .02); s.lineTo(.15, .017); s.lineTo(.13, .012); s.lineTo(0, .015);
+  const geo = new THREE.ExtrudeGeometry(s, { depth: .003, bevelEnabled: true, bevelSize: .0015, bevelThickness: .002, bevelSegments: 1 }).rotateY(Math.PI / 2).translate(-.0015, 0, -.066);
+  put(g, geo, st);
+  return { g, mag: null, gripL: null, muzzle: [0, 0, -.3], sight: 0, dist: .4, hip: [.17, -.15, -.36] };
+}
+export const buildWeapon = (i, acc = '#ff8a3c') => [rifle, smg, pistol, knife][i](acc);
+
+/* Крайник между две точки */
+const UP = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3();
+function span(m, a, b) { tmp.subVectors(b, a); m.position.addVectors(a, b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(UP, tmp.normalize()); }
+const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const kv = v(), pv = v(), md = v();
+function bend(S, T, l1, l2, pole, out) {   // обратна кинематика с две кости
+  kv.subVectors(T, S); let d = kv.length(); const mx = l1 + l2 - 1e-3;
+  if (d > mx) { kv.multiplyScalar(mx / d); T.copy(S).add(kv); d = mx; } kv.normalize();
+  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  pv.copy(pole).addScaledVector(kv, -pole.dot(kv)).normalize(); return out.copy(S).addScaledVector(kv, a).addScaledVector(pv, h);
+}
+
+/* Оръжие в ръцете на играча (от първо лице) */
+export function buildViewmodel(team) {
+  const root = new THREE.Group(), T = TEAM[team], guns = [];
+  for (let i = 0; i < 4; i++) {
+    const w = buildWeapon(i, T.main), h = new THREE.Group(); h.add(w.g); root.add(h); h.visible = false;
+    const slv = std(T.main, .75, 0), slvD = std('#23252e', .8, 0), glove = std('#2c2f39', .8, 0), pad = std(T.dark, .7, 0);
+    const arm = (from, to, right) => {
+      const a = v(...from), b = v(...to), k = b.clone().lerp(a, .3), L = a.distanceTo(k), g = new THREE.Group();
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(.04, .058, L, 16), slv); span(m, a, k); g.add(m);
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(.043, .043, .035, 16), pad); span(c, k.clone().lerp(a, .1), k); g.add(c);
+      const f = new THREE.Mesh(new THREE.CylinderGeometry(.027, .036, k.distanceTo(b), 14), slvD); span(f, k, b); g.add(f);
+      const hand = new THREE.Group(); hand.position.copy(b);
+      if (right) {
+        put(hand, rb(.062, .085, .07, .022), glove, .004, .002, .022, .25);
+        for (let q = 0; q < 3; q++) put(hand, rb(.066, .021, .05, .01), glove, -.004, .012 - q * .023, -.014 + q * .006, .2);
+        put(hand, rb(.016, .02, .062, .008), glove, .022, .042, -.034); put(hand, rb(.018, .02, .055, .008), glove, -.024, .042, -.008);
+        put(hand, rb(.045, .05, .008, .004), pad, .012, .008, .058, .25);
+      } else {
+        put(hand, rb(.07, .036, .08, .016), glove, 0, -.018, 0); for (let q = 0; q < 4; q++) put(hand, rb(.018, .05, .018, .008), glove, .034, .008, -.03 + q * .02);
+        put(hand, rb(.018, .052, .024, .008), glove, -.036, .008, .012); put(hand, rb(.05, .008, .05, .004), pad, -.004, -.038, .004);
+      }
+      g.add(hand); return g;
+    };
+    h.add(arm([.13, -.3, .42], [0, -.045, .02], true));
+    let left = null;
+    if (w.gripL) { const q = w.gripL; left = arm([-.26, -.34, q[2] + .42], [q[0], q[1] - .005, q[2]], false); h.add(left); }
+    h.traverse(o => { o.castShadow = false; o.frustumCulled = false; });
+    const mz = new THREE.Object3D(); mz.position.set(...w.muzzle); h.add(mz);
+    guns.push({ ...w, holder: h, left, muzzleObj: mz });
+  }
+  return { root, guns };
+}
+
+/* Герой */
+export class Character {
+  constructor(team) {
+    const T = TEAM[team]; this.team = team; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body);
+    const rim = m => { m.onBeforeCompile = s => { s.uniforms.rc = { value: new THREE.Color(T.glow) }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rc;').replace('#include <opaque_fragment>', 'outgoingLight+=rc*pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.)*.38;\n#include <opaque_fragment>'); }; return m; };
+    const main = rim(std(T.main, .65, 0)), dark = rim(std('#262833', .75, 0)), deep = rim(std(T.dark, .7, 0)), light = rim(std('#e9e2d5', .6, 0)), boot = rim(std('#191a21', .7, 0)), glow = new THREE.MeshBasicMaterial({ color: T.glow });
+    this.mats = [main, dark, deep, light, boot];
+    const cap = (r, l, m, r2 = r) => { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(r2, r, l, 14), m); g.add(c); for (const [s, R] of [[1, r2], [-1, r]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(R, 14, 10), m); b.position.y = s * l / 2; g.add(b); } g.traverse(o => { o.castShadow = true; }); this.body.add(g); return g; };
+
+    const tor = this.torso = new THREE.Group(); this.body.add(tor);
+    put(tor, rb(.35, .2, .25, .08), dark, 0, .02, 0); put(tor, rb(.36, .05, .26, .02), deep, 0, .1, 0); put(tor, rb(.31, .16, .22, .07), main, 0, .16, 0); for (const s of [-1, 1]) { put(tor, rb(.07, .13, .16, .025), light, s * .19, .0, .01); } put(tor, rb(.07, .055, .02, .008), light, 0, .1, -.125);
+    put(tor, rb(.38, .4, .25, .08), main, 0, .33, 0); put(tor, rb(.3, .27, .06, .03), dark, 0, .33, -.125);
+    put(tor, rb(.24, .05, .03, .01), light, 0, .42, -.15); put(tor, rb(.07, .1, .04, .012), deep, -.09, .27, -.155); put(tor, rb(.07, .1, .04, .012), deep, 0, .27, -.155); put(tor, rb(.07, .1, .04, .012), deep, .09, .27, -.155);
+    put(tor, rb(.27, .32, .12, .04), dark, 0, .34, .15); put(tor, rb(.16, .2, .05, .02), deep, 0, .35, .215); put(tor, rb(.05, .12, .01, .004), glow, 0, .35, .243);
+    for (const s of [-1, 1]) { const p = put(tor, rb(.15, .11, .19, .045), light, s * .225, .5, 0, 0, 0, -s * .3); put(p, rb(.155, .025, .195, .01), main, 0, -.03, 0); }
+    put(tor, tube(.13, .07, .11).rotateX(Math.PI / 2), deep, 0, .54, .01);
+    const hd = this.head = new THREE.Group(); tor.add(hd); hd.position.set(0, .56, 0); hd.scale.setScalar(.92);
+    put(hd, new THREE.CylinderGeometry(.06, .07, .1, 12), dark, 0, .02, .01);
+    const skull = put(hd, new THREE.SphereGeometry(.135, 24, 18), main, 0, .14, 0); skull.scale.set(.95, 1.08, 1.08);
+    put(hd, rb(.2, .1, .15, .04), dark, 0, .07, -.055); put(hd, rb(.212, .062, .13, .028), boot, 0, .15, -.085); put(hd, rb(.18, .026, .02, .009), glow, 0, .152, -.146);
+    put(hd, rb(.035, .06, .25, .015), light, 0, .275, .0, .05); for (const s of [-1, 1]) put(hd, tube(.045, .035).rotateY(Math.PI / 2), deep, s * .132, .13, .015);
+    put(hd, new THREE.CylinderGeometry(.004, .004, .14, 6), boot, .14, .23, .03, .2);
+
+    this.gun = new THREE.Group(); tor.add(this.gun); this.gun.position.set(.07, .4, -.3);
+    this.guns = [0, 1, 2, 3].map(i => { const w = buildWeapon(i, T.main); w.g.visible = false; if (i === 2) w.g.position.z = -.12; if (i === 3) { w.g.position.set(.1, -.06, -.06); } this.gun.add(w.g); return w; });
+    this.arms = [1, -1].map(s => ({ s, up: cap(.066, .24, main, .08), lo: cap(.052, .23, dark, .064), hand: put(this.body, rb(.075, .085, .085, .025), boot), pad: put(this.body, rb(.085, .09, .085, .025), light) }));
+    this.legs = [1, -1].map(s => { const f = new THREE.Group(); this.body.add(f); put(f, rb(.1, .09, .25, .035), boot, 0, .045, -.04); put(f, rb(.105, .02, .26, .008), light, 0, .012, -.04); put(f, new THREE.CylinderGeometry(.075, .072, .15, 14), boot, 0, .13, .01); put(f, rb(.1, .2, .05, .02), main, 0, .24, -.06, .1); return { s, up: cap(.082, .4, dark, .112), lo: cap(.062, .36, dark, .084), foot: f, pad: put(this.body, rb(.14, .16, .09, .035), light) }; });
+    this.ph = 0; this.dead = 0; this.w = -1; this.kick = 0; this.air = 0; this.root.traverse(o => { o.frustumCulled = false; });
+  }
+  // p: {x,y,z,yaw,pitch,crouch,weapon,vx,vz,ground,alive,reload}
+  update(p, dt) {
+    const r = this.root, c = p.crouch || 0; r.position.set(p.x, p.y, p.z); r.rotation.y = p.yaw;
+    this.dead = p.alive ? 0 : Math.min(1, this.dead + dt * 2.4); this.kick *= Math.exp(-dt * 16);
+    this.air += ((p.ground ? 0 : 1) - this.air) * Math.min(1, dt * 12);
+    const e = this.dead * this.dead * (3 - 2 * this.dead); this.body.rotation.x = e * 1.45; this.body.position.set(0, e * .14, e * .1); this.body.rotation.z = e * .25;
+    if (p.weapon !== this.w) { this.w = p.weapon; this.guns.forEach((g, i) => { g.g.visible = i === p.weapon; }); }
+    const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw), lx = (p.vx || 0) * cy - (p.vz || 0) * sy, lz = (p.vx || 0) * sy + (p.vz || 0) * cy, sp = Math.hypot(lx, lz);
+    this.ph += dt * (sp > .2 ? 4.2 + sp * 1.55 : 0); const mv = Math.min(1, sp / 2.5) * (1 - this.air) * (1 - this.dead);
+    const hip = .92 - .42 * c + Math.cos(this.ph * 2) * .02 * mv, pit = p.pitch * (1 - this.dead), run = Math.min(1, sp / 6);
+    this.torso.position.set(0, hip, .02 * c); this.torso.rotation.set(-.1 - .22 * c - run * .1 * (lz < 0 ? 1 : -.4) + pit * .3, 0, -lx * .012);
+    this.head.rotation.x = pit * .55 - this.torso.rotation.x * .8 + pit * .15;
+    this.gun.rotation.set(pit - this.torso.rotation.x + (p.reload ? -.45 : 0) + this.kick * .12, 0, p.reload ? .35 : 0); this.gun.position.z = -.3 + this.kick * .05 + (p.weapon === 0 ? .06 : 0); this.gun.position.y = .4 + pit * .08;
+    this.torso.updateMatrix(); this.gun.updateMatrix(); const W = this.guns[p.weapon]; W.g.updateMatrix();
+    const toBody = (x, y, z) => v(x, y, z).applyMatrix4(W.g.matrix).applyMatrix4(this.gun.matrix).applyMatrix4(this.torso.matrix);
+    for (const A of this.arms) {
+      const S = v(A.s * .215, .47, 0).applyMatrix4(this.torso.matrix);
+      const Q = A.s > 0 ? toBody(0, -.045, .02) : W.gripL ? toBody(...W.gripL) : v(-.17, .3, -.3).applyMatrix4(this.torso.matrix);
+      const E = bend(S, Q, .27, .27, v(A.s * .7, -1, .25), md); A.pad.position.copy(E); span(A.up, S, E); span(A.lo, E, Q); A.hand.position.copy(Q); A.hand.rotation.x = this.torso.rotation.x + this.gun.rotation.x;
+    }
+    const dx = sp > .1 ? lx / sp : 0, dz = sp > .1 ? lz / sp : 0, st = Math.min(.36, .1 + sp * .045) * mv;
+    for (const L of this.legs) {
+      const a = this.ph + (L.s > 0 ? 0 : Math.PI), H = v(L.s * .105, hip - .03, .01), ac = this.air;
+      const F = v(L.s * (.12 + .03 * c) + dx * Math.cos(a) * st, .09 + Math.max(0, -Math.sin(a)) * .17 * mv + ac * .16, (L.s > 0 ? -.06 : .1) * (1 - mv) * (1 + c * 1.6) + dz * Math.cos(a) * st + ac * .1 * L.s);
+      const N = bend(H, F, .43, .43, v(L.s * .15, 0, -1), md); L.pad.position.copy(N).add(v(0, 0, -.045)); span(L.up, H, N); span(L.lo, N, F); L.foot.position.set(F.x, F.y - .09, F.z); L.foot.rotation.x = Math.max(0, -Math.sin(a)) * .5 * mv + ac * .5;
+    }
+  }
+  muzzleWorld(out) { const W = this.guns[this.w < 0 ? 0 : this.w]; this.root.updateMatrixWorld(true); return out.set(...W.muzzle).applyMatrix4(W.g.matrixWorld); }
+}

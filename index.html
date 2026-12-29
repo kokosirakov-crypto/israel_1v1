@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>Двубой 1v1</title>
+<meta name="claude:search" content="Двубой 1v1: браузърна 3D FPS игра за двама (first-person shooter, 1v1 arena duel), по идея на Skirmish режима във Valorant. Червен срещу син герой на малка огледална арена с кутии и лампи, четири оръжия, scope, час от деня и настройки за FPS. Един играч създава игра и праща линк, другият се включва; има и тренировка с бот.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800;900&family=Sofia+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="menu">
+<canvas id="view" tabindex="0" aria-label="Игра"></canvas>
+<div id="scope"></div><div id="hurt"></div>
+<div id="dir"></div>
+
+<div id="hud">
+  <div id="top"><div class="side red"><span id="nameR">Червен</span><b id="scR">0</b></div><div id="clock"><b id="time">1:40</b><small id="round">Рунд 1</small></div><div class="side blue"><b id="scB">0</b><span id="nameB">Син</span></div></div>
+  <div id="stat"><span id="fps"></span><span id="ping"></span></div>
+  <div id="feed" aria-live="polite"></div>
+  <div id="big"><b id="bigT"></b><span id="bigS"></span></div>
+  <div id="hit"><i></i><i></i><i></i><i></i></div><div id="dot"></div>
+  <div id="life"><b id="hp">150</b><div class="bar"><i id="hpbar"></i></div></div>
+  <div id="ammo"><b id="mag">25</b><span id="res">75</span></div>
+  <ol id="guns"></ol>
+  <div id="note"></div>
+</div>
+
+<main id="home">
+  <section class="slab">
+    <h1>Двубой</h1>
+    <p class="lead">Един срещу един. Червен срещу син, малка арена, четири оръжия.</p>
+    <div id="pMain">
+      <label for="name">Име</label><input id="name" maxlength="14" autocomplete="off" placeholder="Играч" spellcheck="false">
+      <div class="row"><label for="target">Игра до</label><div class="seg" id="target"></div></div>
+      <button id="bCreate" class="go red">Създай игра</button>
+      <form id="joinF"><input id="code" maxlength="80" autocomplete="off" placeholder="Код или линк" aria-label="Код или линк на игра" spellcheck="false"><button class="go blue">Влез</button></form>
+      <div class="row"><button id="bBot" class="line">Тренировка</button><div class="seg" id="bot" role="group" aria-label="Ниво на бота"></div></div>
+      <div class="row"><button id="bSet" class="line">Настройки</button><button id="bFull" class="line">Цял екран</button></div>
+    </div>
+    <div id="pWait" hidden>
+      <h2 id="wT">Изпрати линка на приятел</h2>
+      <div id="wLink"><input id="link" readonly aria-label="Линк към играта"><button id="bCopy" class="go red">Копирай</button></div>
+      <p id="wCode"></p><p id="wS" role="status"></p>
+      <claude-share></claude-share>
+      <button id="bBack" class="line">Назад</button>
+    </div>
+    <dl id="keys"><div><dt>W A S D</dt><dd>движение</dd></div><div><dt>Ctrl / C</dt><dd>клякане</dd></div><div><dt>Shift</dt><dd>безшумно ходене</dd></div><div><dt>Space</dt><dd>скок</dd></div><div><dt>Десен бутон</dt><dd>scope</dd></div><div><dt>R</dt><dd>презареждане</dd></div><div><dt>1 2 3 4</dt><dd>оръжия</dd></div><div><dt>N</dt><dd>ден / нощ</dd></div></dl>
+  </section>
+  <section id="day"><label for="hour">Час на картата</label><div class="row"><div class="seg" id="dayseg"></div></div><input id="hour" type="range" min="0" max="24" step="0.25"><output id="hourO"></output></section>
+</main>
+
+<div id="pause" hidden><div class="card">
+  <h2 id="pT">Настройки</h2><div id="fields"></div>
+  <div class="foot"><button id="bResume" class="go red">Продължи</button><button id="bFull2" class="line">Цял екран</button><button id="bLeave" class="line">Изход</button></div>
+</div></div>
+<div id="over" hidden><div class="card"><h2 id="oT"></h2><p id="oS"></p><p id="oD"></p><div class="foot"><button id="bRe" class="go red">Реванш</button><button id="bOut" class="line">Меню</button></div></div></div>
+<div id="load"><b>Двубой</b><span>Зареждане…</span></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

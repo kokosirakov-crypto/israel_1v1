@@ -1,0 +1,308 @@
+import * as THREE from './vendor/three.module.min.js';
+import { buildMap, SPAWNS } from './map.js';
+import { Sky } from './sky.js';
+import { Character, buildViewmodel, TEAM } from './models.js';
+import { makeBody, moveBody, eyeY, dirOf, rayMap, rayPlayer, losClear } from './physics.js';
+import { WEAPONS, HP, damageOf, spreadOf } from './weapons.js';
+import { FX } from './fx.js';
+import * as snd from './audio.js';
+import { Link, Remote, newCode, inClaude } from './net.js';
+import { Bot } from './bot.js';
+import { S, save, FIELDS } from './settings.js';
+
+const SHARE_URL = '';   // адресът на страницата, когато е отворена като артефакт
+const $ = id => document.getElementById(id), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, now = () => performance.now();
+const PRE = 4000, LIVE = 100000, END = 4200, DAYS = [['Ден', 11], ['Залез', 18.4], ['Нощ', 22.5], ['Изгрев', 7]];
+
+/* ---------- сцена ---------- */
+const canvas = $('view');
+let gl;
+try { gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { $('load').lastElementChild.textContent = 'Браузърът не може да пусне 3D графика (WebGL). Включи хардуерното ускорение и презареди.'; throw e; }
+gl.toneMapping = THREE.NeutralToneMapping; gl.autoClear = false; gl.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(70, 1, .05, 400); cam.rotation.order = 'YXZ';
+const vmScene = new THREE.Scene(), vmCam = new THREE.PerspectiveCamera(54, 1, .01, 5);
+const map = buildMap(); scene.add(map);
+const sky = new Sky(scene, vmScene), fx = new FX(scene, vmScene);
+const heroes = [new Character(0), new Character(1)]; heroes.forEach(h => scene.add(h.root));
+const vms = [buildViewmodel(0), buildViewmodel(1)]; vms.forEach(v => { vmScene.add(v.root); v.root.visible = false; });
+
+function setHour(h, share) { S.hour = h; map.userData.setLamps(sky.set(h), S.quality); drawDay(); if (share) link?.emit('day', h); }
+function applyQuality() {
+  const q = S.quality, pr = devicePixelRatio || 1; gl.setPixelRatio(q === 'low' ? Math.min(pr, 1) * .75 : q === 'mid' ? Math.min(pr, 1.25) : Math.min(pr, 2));
+  const sh = q !== 'low', size = q === 'high' ? 2048 : 1024;
+  if (gl.shadowMap.enabled !== sh) { gl.shadowMap.enabled = sh; sky.sun.castShadow = sh; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); }
+  if (sky.sun.shadow.mapSize.x !== size) { sky.sun.shadow.mapSize.set(size, size); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; }
+  map.userData.setLamps(sky.lamps ?? 0, q); resize();
+}
+function resize() { const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); cam.aspect = vmCam.aspect = w / h; vmCam.updateProjectionMatrix(); cam.updateProjectionMatrix(); }
+addEventListener('resize', resize);
+
+/* ---------- състояние ---------- */
+let mode = 'menu', kind = null, link = null, opp = null, active = false, code = null, isHost = true;
+const me = { team: 0, body: makeBody(), yaw: 0, pitch: 0, hp: HP, alive: true, deadRid: 0, w: 0, prev: 2, mag: [], res: [], cool: 0, draw: 0, rel: 0, relDur: 1, relStage: 0, ads: 0, adsOn: false, heat: 0, kp: 0, ky: 0, tag: 0, dist: 0, tele: 0, k: 0, d: 0, swing: 0, bob: 0, swx: 0, swy: 0, kz: 0, noisy: 0 };
+const M = { phase: 'idle', rid: 0, round: 0, score: [0, 0], end: 0, winner: -1, target: 5 }, PH = ['idle', 'pre', 'live', 'end', 'over'];
+let deathAt = 0, reMe = false, reOpp = false, names = ['Червен', 'Син'], oStep = 0, oGround = true, oReload = false, lastBeep = 0, feedDone = 0;
+const keys = new Set(), mouse = { l: false, r: false, lp: false, rp: false };
+const myName = () => ($('name').value.trim() || 'Играч').slice(0, 14);
+
+/* ---------- мач ---------- */
+function respawn() {
+  const s = SPAWNS[me.team]; me.body = Object.assign(makeBody(), { x: s.x, y: s.y, z: s.z }); me.yaw = s.yaw; me.pitch = 0; me.hp = HP; me.alive = true; me.tele++;
+  me.mag = WEAPONS.map(w => w.mag); me.res = WEAPONS.map(w => w.reserve); me.rel = 0; me.cool = 0; me.heat = me.kp = me.ky = me.ads = me.tag = 0; me.adsOn = false; me.draw = .4; if (me.w === 3) me.w = 0;
+  if (kind === 'bot') opp.spawn(SPAWNS[1 - me.team], M.round); fx.clearDecals(); drawGuns();
+}
+function enter(phase, dur, x = {}) { Object.assign(M, x); M.phase = phase; M.end = now() + dur; onPhase(); }
+function startRound(first) { if (first) { M.score = [0, 0]; M.round = 0; me.k = me.d = 0; reMe = reOpp = false; } deathAt = 0; enter('pre', first ? 7000 : PRE, { rid: M.rid + 1, round: M.round + 1, winner: -1 }); }
+function onPhase() {
+  const p = M.phase; $('round').textContent = 'Рунд ' + M.round; $('scR').textContent = M.score[0]; $('scB').textContent = M.score[1];
+  if (p === 'pre') { $('over').hidden = true; if (M.round === 1) { me.k = me.d = 0; reMe = reOpp = false; } respawn(); lastBeep = 0; big('Рунд ' + M.round, 'Избери оръжие: 1, 2, 3 или 4'); }
+  if (p === 'live') { snd.beep(true); big('Бой!', '', 900); }
+  if (p === 'end') { const w = M.winner; big(w === 2 ? 'Равен рунд' : w === me.team ? 'Печелиш рунда' : 'Губиш рунда', `${M.score[0]} : ${M.score[1]}`); if (w !== 2) snd.result(w === me.team); }
+  if (p === 'over') { const win = M.score[me.team] > M.score[1 - me.team]; big('', ''); $('oT').textContent = win ? 'Победа' : 'Загуба'; $('oS').textContent = `${names[0]} ${M.score[0]} : ${M.score[1]} ${names[1]}`; $('oD').textContent = `Твоите убийства: ${me.k}, смърти: ${me.d}`; $('bRe').textContent = 'Реванш'; $('bRe').disabled = false; $('pause').hidden = true; $('over').hidden = false; release(); }
+}
+function finish(w) { if (w < 2) M.score[w]++; enter('end', END, { winner: w }); }
+function hostTick(t) {
+  if (!isHost || M.phase === 'idle') return;
+  if (M.phase === 'pre' && t >= M.end) enter('live', LIVE);
+  else if (M.phase === 'live') {
+    const md = !me.alive, od = kind === 'bot' ? !opp.alive : opp.deadRid === M.rid;
+    if (md || od) { if (!deathAt) deathAt = t; if (md && od) finish(2); else if (t - deathAt > 160) finish(md ? 1 - me.team : me.team); }
+    else if (t >= M.end) finish(me.hp === opp.hp ? 2 : me.hp > opp.hp ? me.team : 1 - me.team);
+  } else if (M.phase === 'end' && t >= M.end) { if (Math.max(...M.score) >= M.target) enter('over', 1e9); else startRound(false); }
+  else if (M.phase === 'over' && reMe && (reOpp || kind === 'bot')) startRound(true);
+}
+function guestMatch(m) {
+  if (!Array.isArray(m) || m.length < 8 || !m.every(Number.isFinite) || !PH[m[0]]) return; const ch = PH[m[0]] !== M.phase || m[1] !== M.rid;
+  Object.assign(M, { phase: PH[m[0]], rid: m[1], round: m[2], score: [m[3], m[4]], end: now() + m[5], winner: m[6], target: m[7] }); if (ch && M.phase !== 'idle') onPhase();
+}
+
+/* ---------- влизане и излизане ---------- */
+function begin(k, team) {
+  kind = k; mode = 'game'; me.team = team; me.w = 0; document.body.classList.remove('menu'); vms.forEach((v, i) => { v.root.visible = i === team; }); setNames();
+  heroes[team].root.visible = false; heroes[1 - team].root.visible = true; feed.replaceChildren(); $('note').textContent = '';
+}
+function setNames(o) { names[me.team] = myName(); if (o) names[1 - me.team] = String(o).slice(0, 14) || 'Противник'; $('nameR').textContent = names[0]; $('nameB').textContent = names[1]; }
+function startBot() {
+  isHost = true; opp = new Bot(S.bot, { shot: (w, p, m) => remoteShot(w, p, m), hit: (d, z, w) => takeHit(d, z, w) }); begin('bot', 0); setNames('Бот'); M.target = S.target; opp.spawn(SPAWNS[1], 0); startRound(true); grab();
+}
+function openLink(role, c) {
+  leave(true); code = c; isHost = role === 'host'; opp = new Remote(); try { if (isHost) sessionStorage.setItem('duel-host', c); } catch { /* без запомняне */ }
+  if (location.hash !== '#g-' + c) try { history.replaceState(null, '', '#g-' + c); } catch { location.hash = 'g-' + c; }
+  $('pMain').hidden = true; $('pWait').hidden = false; $('wLink').hidden = !isHost; $('wT').textContent = isHost ? 'Изпрати линка на приятел' : 'Влизане в играта'; $('link').value = shareLink(c);
+  $('wCode').replaceChildren('Код:', Object.assign(document.createElement('b'), { textContent: c })); $('wS').textContent = 'Свързване…'; $('bCopy').textContent = 'Копирай';
+  link = new Link({
+    ready: () => { if (mode === 'menu') $('wS').textContent = isHost ? 'Готово. Играта започва сама, щом приятелят ти влезе.' : 'Търся домакина…'; },
+    status: t => { $('wS').textContent = t; }, error: t => { $('wS').textContent = t; if (mode === 'game') $('note').textContent = t; },
+    up: () => { link.emit('hi', myName(), S.hour); if (mode === 'menu') { begin('net', isHost ? 0 : 1); setNames('Противник'); M.target = S.target; if (isHost) startRound(true); grab(); } $('note').textContent = ''; },
+    session: () => { link.emit('hi', myName(), S.hour); opp.reset(); if (isHost && M.phase !== 'idle') startRound(true); },
+    down: () => { $('note').textContent = 'Връзката с противника прекъсна. Изчаквам го…'; },
+    state: (s, t, m) => { opp.push(s, t); if (!isHost) guestMatch(m); },
+    event: netEvent,
+  });
+  link.start(role, c);
+}
+function leave(quiet) {
+  link?.close(); link = null; opp = null; kind = null; M.phase = 'idle'; M.rid = 0; mode = 'menu'; release(); document.body.classList.add('menu'); $('pause').hidden = $('over').hidden = true; $('pMain').hidden = false; $('pWait').hidden = true; vms.forEach(v => { v.root.visible = false; }); heroes.forEach(h => { h.root.visible = true; h.dead = 0; }); $('hurt').style.opacity = $('scope').style.opacity = 0;
+  if (!quiet && location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch { location.hash = ''; }
+}
+const shareLink = c => (inClaude() && SHARE_URL ? SHARE_URL : location.href.split('#')[0]) + '#g-' + c;
+const parseCode = s => (String(s).trim().toLowerCase().match(/(?:g-)?([a-z0-9]{5})$/) || [])[1];
+
+function netEvent(type, a) {
+  const num = a.every(v => typeof v === 'string' || Number.isFinite(v)); if (!num) return;
+  if (type === 'hi') { setNames(a[0]); if (!isHost && a[1] >= 0 && a[1] <= 24) setHour(a[1]); }
+  else if (type === 'day') { if (a[0] >= 0 && a[0] <= 24) { setHour(a[0]); toast('Противникът смени часа на картата'); } }
+  else if (type === 'shot') { if (WEAPONS[a[0]]) remoteShot(a[0], { x: a[1], y: a[2], z: a[3] }, a[4] ? { axis: 'xyz'[a[4] - 1], sign: a[5], mat: a[6] } : null); }
+  else if (type === 'hit') { if (a[0] === M.rid && WEAPONS[a[3]]) takeHit(clamp(a[1], 0, 200), a[2], a[3]); }
+  else if (type === 'die') { if (a[0] === M.rid) killed(a[1], a[2] === 'head'); }
+  else if (type === 're') { reOpp = true; if (M.phase === 'over') $('oD').textContent = 'Противникът иска реванш.'; }
+}
+
+/* ---------- бой ---------- */
+const oppP = () => ({ x: opp.x, y: opp.y, z: opp.z, yaw: opp.yaw, crouch: opp.crouch });
+const oppAlive = () => opp && opp.ready && (kind === 'bot' ? opp.alive : opp.deadRid !== M.rid);
+function fire(heavy) {
+  const w = WEAPONS[me.w], b = me.body, sp = Math.hypot(b.vx, b.vz), eye = V3(b.x, eyeY(b), b.z);
+  if (w.melee) {
+    me.cool = 60 / (heavy ? w.heavyRpm : w.rpm); me.swing = 1; me.heavy = heavy; snd.shot(3); link?.emit('shot', 3, 0, 0, 0, 0); let best = null;
+    for (const a of [0, -.13, .13, -.26, .26]) { const d = dirOf(me.yaw + a, me.pitch), h = oppAlive() && rayPlayer(eye, d, oppP()), m = rayMap(eye, d, w.range); if (h && h.t < w.range && (!m || h.t < m.t)) { best = d; break; } if (!a && m) fx.impact(eye.clone().addScaledVector(d, m.t), m.axis, m.sign, m.mat); }
+    if (best) { const f = dirOf(opp.yaw, 0), back = f.x * best.x + f.z * best.z > .5; deal((heavy ? w.dmg.heavy : w.dmg.light) * (back ? 2 : 1), 'body', eye.clone().addScaledVector(V3(best.x, best.y, best.z), 1)); } return;
+  }
+  me.mag[me.w]--; me.cool = 60 / (w.rpm * (me.ads > .5 ? w.adsRate : 1));
+  const sr = spreadOf(w, { ads: me.ads > .8, speed: sp, ground: b.ground, crouch: b.crouch, heat: me.heat }) * Math.PI / 180, an = Math.random() * 6.283, r = Math.sqrt(Math.random()) * sr;
+  const dir = V3(Math.cos(an) * Math.tan(r), Math.sin(an) * Math.tan(r), -1).normalize().applyEuler(new THREE.Euler(me.pitch + me.kp, me.yaw + me.ky, 0, 'YXZ'));
+  me.heat++; const m = rayMap(eye, dir), h = oppAlive() && rayPlayer(eye, dir, oppP()), hit = h && (!m || h.t < m.t), t = hit ? h.t : m ? m.t : 80, p = eye.clone().addScaledVector(dir, t);
+  if (hit) deal(damageOf(w, h.zone, h.t), h.zone, p); else if (m) fx.impact(p, m.axis, m.sign, m.mat);
+  // в scope камерата и точката стоят на място; откатът е само когато стреляш без scope
+  if (me.ads < .5) { me.kp += w.kick * Math.PI / 180 * (me.heat < 10 ? 1 : .45); me.ky += (Math.random() - .5) * w.kick * .9 * Math.PI / 180; } me.kz = 1;
+  const G = vms[me.team].guns[me.w], q = V3(); G.muzzleObj.getWorldPosition(q); fx.flash(true, q, eye.clone().addScaledVector(dir, 1), me.w > 0);
+  if (w.tracer || me.w === 1) { const R = V3(1, 0, 0).applyEuler(cam.rotation); fx.tracer(eye.clone().addScaledVector(dir, .9).addScaledVector(R, .09 * (1 - me.ads)).add(V3(0, -.07, 0)), p, w.tracer); }
+  snd.shot(me.w); link?.emit('shot', me.w, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), !hit && m ? 'xyz'.indexOf(m.axis) + 1 : 0, m ? m.sign : 0, m ? m.mat : '');
+}
+function deal(d, zone, p) {
+  fx.burst(p, 12, TEAM[1 - me.team].glow, 3); snd.hitmark(zone === 'head'); const h = $('hit'); h.className = zone === 'head' ? 'head' : ''; hitT = .28;
+  if (kind === 'bot') { if (M.phase === 'live' && opp.hurt(d)) killed(me.w, zone === 'head'); } else link.emit('hit', M.rid, d, zone, me.w);
+}
+let hitT = 0, hurtT = 0, dirT = 0;
+function killed(w, head) { me.k++; $('hit').className = 'kill'; hitT = .5; snd.kill(); addFeed(me.team, w, head); }
+function takeHit(d, zone, w) {
+  if (!me.alive || M.phase !== 'live') return; me.hp = Math.max(0, me.hp - d); me.tag = .45; hurtT = 1; snd.hurt();
+  const a = Math.atan2(-(opp.x - me.body.x), -(opp.z - me.body.z)) - me.yaw; $('dir').style.transform = `rotate(${-a}rad)`; dirT = 1.1;
+  if (me.hp <= 0) { me.alive = false; me.deadRid = M.rid; me.d++; me.deadT = 0; me.adsOn = false; link?.emit('die', M.rid, w, zone); addFeed(1 - me.team, w, zone === 'head'); big('Елиминиран', ''); }
+}
+function remoteShot(w, p, m) {
+  if (!opp || !opp.ready) return; const mz = heroes[1 - me.team].muzzleWorld(V3()), e = { x: me.body.x, y: eyeY(me.body), z: me.body.z }, muf = !losClear(e, { x: opp.x, y: opp.y + 1.4, z: opp.z }); heroes[1 - me.team].kick = 1; snd.shot(w, mz, muf); if (w === 3) return;
+  const P = V3(p.x, p.y, p.z); fx.flash(false, mz, mz, w > 0); if (w < 2) fx.tracer(mz, P, w === 0); if (m && 'xyz'.includes(m.axis)) fx.impact(P, m.axis, m.sign, m.mat);
+}
+function select(i) { if (i === me.w || !me.alive || !WEAPONS[i]) return; me.prev = me.w; me.w = i; me.draw = WEAPONS[i].draw; me.rel = 0; me.adsOn = false; me.ads = 0; me.heat = 0; me.kp = me.ky = 0; me.swing = 0; snd.reload(2); drawGuns(); }
+function startReload() { const w = WEAPONS[me.w]; if (w.melee || me.rel > 0 || me.mag[me.w] >= w.mag || me.res[me.w] <= 0 || !me.alive) return; me.rel = me.relDur = w.reload; me.relStage = 0; me.adsOn = false; }
+
+/* ---------- игра: един кадър ---------- */
+function play(dt, t) {
+  const b = me.body, w = WEAPONS[me.w], live = M.phase === 'live' || M.phase === 'end', can = active && me.alive;
+  let f = 0, s = 0; if (can && live) { f = (keys.has('KeyW') || keys.has('ArrowUp')) - (keys.has('KeyS') || keys.has('ArrowDown')); s = (keys.has('KeyD') || keys.has('ArrowRight')) - (keys.has('KeyA') || keys.has('ArrowLeft')); }
+  const crouch = can && (keys.has('ControlLeft') || keys.has('ControlRight') || keys.has('KeyC')), walk = keys.has('ShiftLeft') || keys.has('ShiftRight'), l = Math.hypot(f, s) || 1, cy = Math.cos(me.yaw), sy = Math.sin(me.yaw);
+  if (can && !w.melee && (S.adsToggle ? mouse.rp : false)) me.adsOn = !me.adsOn; if (!S.adsToggle) me.adsOn = can && !w.melee && mouse.r; if (me.rel > 0 || me.draw > .12) me.adsOn = false;
+  me.ads = clamp(me.ads + (me.adsOn ? dt : -dt) / .13, 0, 1); me.tag = Math.max(0, me.tag - dt);
+  const speed = w.speed * (crouch ? .5 : walk ? .54 : 1) * (1 - .24 * me.ads) * (me.tag > 0 ? .7 : 1) * (s && f < 0 ? .95 : 1);
+  if (me.alive) moveBody(b, (-sy * f + cy * s) / l, (-cy * f - sy * s) / l, speed, can && live && keys.has('Space'), crouch, dt);
+  const v = Math.hypot(b.vx, b.vz); if (b.landed > 5) { snd.land(); me.noisy = .4; }
+  if (b.ground && v > 3.5 && !walk && !crouch) { me.dist += v * dt; me.noisy = .25; if (me.dist > 2.15) { me.dist = 0; snd.step(null, false, b.y > .3); } } me.noisy = Math.max(0, me.noisy - dt);
+
+  /* оръжие */
+  me.cool = Math.max(-.02, me.cool - dt); me.draw = Math.max(0, me.draw - dt);
+  if (me.rel > 0) { const q = 1 - me.rel / me.relDur; if (me.relStage === 0 && q > .2) { me.relStage = 1; snd.reload(0); } if (me.relStage === 1 && q > .6) { me.relStage = 2; snd.reload(1); } me.rel -= dt; if (me.rel <= 0) { const n = Math.min(w.mag - me.mag[me.w], me.res[me.w]); me.mag[me.w] += n; me.res[me.w] -= n; snd.reload(2); } }
+  const trig = can && M.phase === 'live' && me.draw <= 0 && me.cool <= 0;
+  if (trig && w.melee) { if (mouse.l || mouse.lp) fire(false); else if (mouse.r || mouse.rp) fire(true); }
+  else if (trig && me.rel <= 0 && (w.auto ? mouse.l : mouse.lp)) { if (me.mag[me.w] > 0) { fire(); if (!me.mag[me.w] && me.res[me.w]) setTimeout(() => mode === 'game' && !me.mag[me.w] && startReload(), 250); } else { if (mouse.lp) snd.click(); startReload(); } }
+  if (me.cool <= 0 && !(w.auto && mouse.l)) me.heat = Math.max(0, me.heat - dt * 14); const rec = Math.exp(-dt * (mouse.l && w.auto ? 2.2 : 9)); me.kp *= rec; me.ky *= rec; mouse.lp = mouse.rp = false;
+
+  /* противник */
+  if (kind === 'bot') { opp.update(dt, { x: b.x, y: b.y, z: b.z, yaw: me.yaw, crouch: b.crouch, alive: me.alive, noisy: me.noisy > 0 }, M.phase === 'live'); } else opp.update(dt);
+  const H = heroes[1 - me.team], oa = kind === 'bot' ? opp.alive : opp.deadRid !== M.rid; H.root.visible = opp.ready; if (opp.ready) H.update({ x: opp.x, y: opp.y, z: opp.z, yaw: opp.yaw, pitch: opp.pitch, crouch: opp.crouch, weapon: opp.weapon, vx: opp.vx, vz: opp.vz, ground: opp.ground, alive: oa, reload: opp.reload }, dt);
+  if (opp.ready && oa) {
+    const P = { x: opp.x, y: opp.y + .2, z: opp.z }, ov = Math.hypot(opp.vx, opp.vz), muf = () => !losClear({ x: b.x, y: eyeY(b), z: b.z }, { x: opp.x, y: opp.y + 1.2, z: opp.z });
+    if (opp.ground && ov > 3.5 && !opp.walk && opp.crouch < .3) { oStep += ov * dt; if (oStep > 2.15) { oStep = 0; snd.step(P, muf(), opp.y > .3); } } if (opp.ground && !oGround) snd.land(P, muf()); oGround = opp.ground; if (opp.reload && !oReload) { snd.reload(0, P, muf()); } oReload = opp.reload;
+  }
+
+  /* камера */
+  let ey = eyeY(b); cam.rotation.set(me.pitch + me.kp, me.yaw + me.ky, 0);
+  if (!me.alive) { me.deadT = Math.min(1, me.deadT + dt * 2); const e = me.deadT * me.deadT; ey = ey + (b.y + .3 - ey) * e; cam.rotation.z = e * .5; }
+  cam.position.set(b.x, ey, b.z); const hf = S.fov * Math.PI / 180, vf = 2 * Math.atan(Math.tan(hf / 2) * 9 / 16), z = 1 + (w.zoom - 1) * ease(me.ads), fov = 2 * Math.atan(Math.tan(vf / 2) / z) * 180 / Math.PI; if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+  viewmodel(dt, v); const fw = dirOf(me.yaw, me.pitch); snd.listener(cam.position, fw);
+}
+const ease = x => x * x * (3 - 2 * x);
+function viewmodel(dt, v) {
+  const VM = vms[me.team]; VM.root.visible = me.alive; const b = me.body, G = VM.guns[me.w], a = ease(me.ads), i = 1 - a; VM.guns.forEach((g, k) => { g.holder.visible = k === me.w; });
+  me.bob += dt * (b.ground ? v : 0) * 1.55; me.kz *= Math.exp(-dt * 18); const q = Math.min(1, dt * 12); me.swx += (0 - me.swx) * q; me.swy += (0 - me.swy) * q; me.swing = Math.max(0, me.swing - dt * (me.heavy ? 2.2 : 3.6));
+  const mv = Math.min(1, v / 5) * i, dr = me.draw / WEAPONS[me.w].draw, r = me.rel > 0 ? Math.sin(Math.min(1, (1 - me.rel / me.relDur) * 1.02) * Math.PI) : 0, rl = Math.min(1, r * 1.8), h = G.holder, [hx, hy, hz] = G.hip, sw = me.swing > 0 ? Math.sin(me.swing * Math.PI) : 0;
+  h.position.set(hx * i + (Math.cos(me.bob) * .009 * mv + me.swx) * i, hy * i - G.sight * a + (-Math.abs(Math.sin(me.bob)) * .011 * mv + me.swy - b.vy * .003 - b.crouch * .008) * i - dr * .22 - rl * .055, hz * i - G.dist * a + me.kz * (.035 * i + .012 * a));
+  h.rotation.set((me.kz * .05 + me.swy * 1.5) * i - dr * .8 + rl * .28, (me.swx * 1.6 + .03) * i + rl * .18, rl * .42 + me.swx * i);
+  if (me.w === 3) { h.rotation.x += .5 - sw * (me.heavy ? .3 : .9); h.rotation.y += .35 + sw * (me.heavy ? 0 : 1); h.rotation.z += -.5; h.position.x -= sw * (me.heavy ? .1 : .16); h.position.z -= sw * (me.heavy ? .24 : .12); }
+  if (G.mag) { const p = me.rel > 0 ? 1 - me.rel / me.relDur : 0, out = p > .18 && p < .62 ? Math.sin((p - .18) / .44 * Math.PI) : 0; G.my ??= G.mag.position.y; G.mag.position.y = G.my - out * .28; if (G.left && me.w !== 2) { G.left.position.set(0, -out * .2, out * .14); } }
+}
+
+/* ---------- HUD ---------- */
+const feed = $('feed'); let bigTimer;
+function big(t, s, ms) { clearTimeout(bigTimer); $('bigT').textContent = t; $('bigS').textContent = s; $('big').classList.toggle('on', !!t); if (ms) bigTimer = setTimeout(() => $('big').classList.remove('on'), ms); }
+let toastT; function toast(t) { $('note').textContent = t; clearTimeout(toastT); toastT = setTimeout(() => { if ($('note').textContent === t) $('note').textContent = ''; }, 2500); }
+function addFeed(team, w, head) { const d = document.createElement('div'), sp = (c, x) => Object.assign(document.createElement(c ? 'span' : 'em'), { className: c, textContent: x }); d.append(sp(team ? 'b' : 'r', names[team]), sp('', WEAPONS[w].name + (head ? ', в главата' : '')), sp(team ? 'r' : 'b', names[1 - team])); feed.append(d); setTimeout(() => d.remove(), 5000); }
+function drawGuns() { $('guns').replaceChildren(...WEAPONS.map((w, i) => { const l = document.createElement('li'); l.className = i === me.w ? 'on' : ''; l.append(w.name, Object.assign(document.createElement('b'), { textContent: i + 1 })); return l; })); }
+const cache = {}; const txt = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } };
+let fN = 0, fT = 0;
+function hud(dt, t) {
+  const w = WEAPONS[me.w], left = Math.max(0, M.end - t), sec = Math.ceil(left / 1000);
+  if (M.phase === 'pre') { txt('time', '0:0' + Math.min(9, sec)); if (sec <= 3 && sec !== lastBeep) { lastBeep = sec; snd.beep(); big(sec, 'Рунд ' + M.round); } } else if (M.phase === 'live') txt('time', `${sec / 60 | 0}:${String(sec % 60).padStart(2, '0')}`);
+  txt('hp', me.hp); if (cache.hb !== me.hp) { cache.hb = me.hp; $('hpbar').style.width = me.hp / HP * 100 + '%'; $('hpbar').style.background = me.hp < 50 ? 'var(--red)' : ''; }
+  txt('mag', w.melee ? '∞' : me.mag[me.w]); txt('res', w.melee ? '' : me.rel > 0 ? 'презареждане' : me.res[me.w]);
+  $('dot').style.display = me.alive ? '' : 'none'; hitT = Math.max(0, hitT - dt); $('hit').style.opacity = Math.min(1, hitT * 5); hurtT = Math.max(0, hurtT - dt * 1.8); $('hurt').style.opacity = me.alive ? Math.max(hurtT * .75, me.hp < 45 ? .28 : 0) : .5; dirT = Math.max(0, dirT - dt); $('dir').style.opacity = me.alive ? Math.min(1, dirT) : 0; $('scope').style.opacity = me.ads;
+}
+function counters(t) { fN++; if (t - fT > 500) { const f = Math.round(fN * 1000 / (t - fT)); fT = t; fN = 0; txt('fps', S.showFps ? f + ' FPS' : ''); txt('ping', link?.open ? Math.round(link.ping) + ' ms' : ''); } }
+
+/* ---------- мрежов такт ---------- */
+let lastSend = 0;
+function net(t) {
+  hostTick(t); if (!link || mode !== 'game') return;
+  if (t - lastSend >= 27) { lastSend = t; const b = me.body, r = (v, n = 1000) => Math.round(v * n) / n, fl = (b.ground ? 1 : 0) | (me.adsOn ? 2 : 0) | (keys.has('ShiftLeft') || b.crouch > .5 ? 4 : 0) | (me.rel > 0 ? 8 : 0);
+    link.send([r(b.x), r(b.y), r(b.z), r(me.yaw), r(me.pitch), r(b.crouch, 100), fl, me.w, me.hp, me.deadRid, me.tele], isHost ? [PH.indexOf(M.phase), M.rid, M.round, M.score[0], M.score[1], Math.round(clamp(M.end - t, 0, 1e6)), M.winner, M.target] : null); }
+  if (link.open && link.silent() > 3500) $('note').textContent = 'Няма сигнал от противника. Изчаквам го…'; else if ($('note').textContent.startsWith('Няма сигнал')) $('note').textContent = '';
+}
+setInterval(() => net(now()), 15);
+
+/* ---------- главен цикъл ---------- */
+let last = now(), nextR = 0;
+function frame() {
+  requestAnimationFrame(frame); const t = now(); if (S.fps) { const g = 1000 / S.fps; if (t < nextR - 1) return; nextR = Math.max(nextR + g, t); if (nextR < t + g * .25) nextR = t + g; else if (nextR > t + g) nextR = t + g; }
+  const dt = Math.min(.05, (t - last) / 1000); last = t;
+  if (mode === 'game') { play(dt, t); hud(dt, t); net(t); } else menuScene(dt, t);
+  fx.update(dt); sky.dome.position.copy(cam.position); gl.clear(); gl.render(scene, cam); if (mode === 'game') { gl.clearDepth(); gl.render(vmScene, vmCam); } counters(t);
+}
+function menuScene(dt, t) {
+  const wide = innerWidth > 900, a = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : Math.sin(t / 5200) * .12, cx = -.6 + a * 5, cz = -4.15;
+  cam.position.set(cx + 3.7, 1.42, 1.1 + a); cam.lookAt(-10, 1.4, wide ? 1.1 : .7); cam.rotateY(wide ? .27 : 0); if (cam.fov !== 48) { cam.fov = 48; cam.updateProjectionMatrix(); }
+  const pose = (h, x, z, yaw, w, i) => h.update({ x, y: 0, z, yaw, pitch: Math.sin(t / 1400 + i) * .02 - .03, crouch: i ? .0 : 0, weapon: w, vx: 0, vz: 0, ground: true, alive: true }, dt);
+  pose(heroes[0], -1.6, 1.7, -Math.PI / 2 - .35, 0, 0); pose(heroes[1], -1.75, -.1, -Math.PI / 2 + .1, 1, 1);
+}
+
+/* ---------- вход ---------- */
+function grab() {
+  snd.initAudio(); active = true; $('pause').hidden = true; if (!canvas.requestPointerLock) return; canvas.focus({ preventScroll: true });
+  const again = () => { if (mode !== 'game') return; active = true; };   // без заключена мишка пак се играе, докато курсорът е над играта
+  try { const p = canvas.requestPointerLock({ unadjustedMovement: true }); p?.catch?.(e => { if (e.name === 'NotSupportedError') { const q = canvas.requestPointerLock(); q?.catch?.(again); } else if (document.pointerLockElement !== canvas) { active = false; if (mode === 'game' && M.phase !== 'over') openPause('Кликни „Продължи“, за да хванеш мишката'); } }); } catch { again(); }
+}
+function release() { active = false; keys.clear(); mouse.l = mouse.r = false; if (document.pointerLockElement) document.exitPointerLock(); }
+function openPause(title) { $('pT').textContent = typeof title === 'string' ? title : 'Настройки'; $('bResume').textContent = mode === 'game' ? 'Продължи' : 'Готово'; $('bLeave').hidden = mode !== 'game'; drawFields(); $('pause').hidden = false; }
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement === canvas) { active = true; $('pause').hidden = true; } else if (mode === 'game' && active) { release(); if (M.phase !== 'over') openPause(); } });
+canvas.addEventListener('mousedown', e => { if (mode !== 'game') return; e.preventDefault(); snd.initAudio(); if (!active || (document.pointerLockElement !== canvas && canvas.requestPointerLock)) { if ($('pause').hidden && $('over').hidden) grab(); if (!active) return; } if (e.button === 0) mouse.l = mouse.lp = true; if (e.button === 2) mouse.r = mouse.rp = true; });
+addEventListener('mouseup', e => { if (e.button === 0) mouse.l = false; if (e.button === 2) mouse.r = false; });
+addEventListener('contextmenu', e => { if (mode === 'game') e.preventDefault(); });
+addEventListener('mousemove', e => {
+  if (!active || mode !== 'game' || !me.alive) return; if (Math.abs(e.movementX) > 600 || Math.abs(e.movementY) > 600) return;   // единични скокове на мишката от браузъра
+  const w = WEAPONS[me.w], k = .07 * Math.PI / 180 * S.sens * (me.ads > .5 ? S.adsSens / w.zoom : 1); me.yaw -= e.movementX * k; me.pitch = clamp(me.pitch - e.movementY * k, -1.5, 1.5); me.yaw = Math.atan2(Math.sin(me.yaw), Math.cos(me.yaw));
+  me.swx = clamp(me.swx - e.movementX * .00012, -.03, .03); me.swy = clamp(me.swy + e.movementY * .00012, -.03, .03);
+});
+addEventListener('wheel', e => { if (active && mode === 'game') select((me.w + (e.deltaY > 0 ? 1 : 3)) % 4); }, { passive: true });
+addEventListener('keydown', e => {
+  if (mode !== 'game') return; if (e.code === 'Escape' && active && !document.pointerLockElement) { release(); return openPause(); } if (!active) return;
+  if (!/^F\d+$/.test(e.code)) e.preventDefault(); if (e.repeat) return; keys.add(e.code);
+  const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (n >= 0) select(n); if (e.code === 'KeyQ') select(me.prev); if (e.code === 'KeyR') startReload();
+  if (e.code === 'KeyN') { const i = DAYS.findIndex(d => Math.abs(d[1] - S.hour) < .6), d = DAYS[(i + 1) % 4]; setHour(d[1], true); save(); toast(d[0]); } if (e.code === 'KeyF') full();
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => { keys.clear(); mouse.l = mouse.r = false; });
+addEventListener('beforeunload', e => { if (mode === 'game' && kind === 'net') { e.preventDefault(); e.returnValue = ''; } });   // пази от случаен Ctrl+W
+async function full() { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen(); await navigator.keyboard?.lock?.(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyT', 'KeyN', 'KeyQ', 'KeyF', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'ControlLeft']); } } catch { toast('Браузърът не разреши цял екран'); } }
+
+/* ---------- менюта ---------- */
+function seg(el, opts, get, set, sw) { const draw = () => el.replaceChildren(...opts.map(([v, l]) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', get() === v); if (sw) { b.className = 'sw'; b.style.backgroundColor = v; b.setAttribute('aria-label', l); b.title = l; } else b.textContent = l; b.onclick = () => { set(v); save(); draw(); }; return b; })); draw(); return draw; }
+function applySetting(k) { if (k === 'quality') applyQuality(); if (k === 'volume') snd.setVolume(S.volume); if (k === 'dot' || k === 'dotColor') { const d = $('dot').style; d.width = d.height = S.dot + 'px'; d.background = S.dotColor; } if (k === 'fps') nextR = 0; }
+function drawFields() {
+  const F = [...FIELDS]; if (mode === 'game') F.splice(4, 0, { t: 'Карта' }, { k: 'hour', l: 'Час', min: 0, max: 24, step: .25, f: hh }, { day: 1 });
+  $('fields').replaceChildren(...F.map(f => {
+    if (f.t) return Object.assign(document.createElement('h3'), { textContent: f.t }); const d = document.createElement('div'); d.className = 'f'; const l = document.createElement('label'); l.textContent = f.l || ''; d.append(l);
+    if (f.day) { const s = document.createElement('div'); s.className = 'seg'; d.append(s); seg(s, DAYS.map(([a, b]) => [b, a]), () => S.hour, v => { setHour(v, true); drawFields(); }); return d; }
+    if (f.opts) { const s = document.createElement('div'); s.className = 'seg'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', f.l); d.append(s); seg(s, f.opts, () => S[f.k], v => { S[f.k] = v; applySetting(f.k); }, f.sw); if (f.k !== 'fps') return d; const w = document.createElement('div'); w.append(d, Object.assign(document.createElement('p'), { className: 'hint', textContent: 'Браузърът не може да покаже повече кадри от херците на монитора ти.' })); return w; }
+    const i = Object.assign(document.createElement('input'), { type: 'range', id: 's-' + f.k, min: f.min, max: f.max, step: f.step }); i.value = S[f.k]; l.htmlFor = i.id; const o = document.createElement('output'); o.textContent = f.f(S[f.k]); i.oninput = () => { S[f.k] = +i.value; o.textContent = f.f(S[f.k]); if (f.k === 'hour') setHour(S.hour, false); applySetting(f.k); save(); }; if (f.k === 'hour') i.onchange = () => setHour(S.hour, true); d.append(i, o); return d;
+  }));
+}
+function hh(v) { v %= 24; return `${v | 0}:${String(Math.round((v % 1) * 60)).padStart(2, '0')}`; }
+let daySeg; function drawDay() { $('hour').value = S.hour; $('hourO').textContent = hh(S.hour); daySeg?.(); }
+
+$('name').value = S.name; $('name').oninput = () => { S.name = $('name').value; save(); };
+seg($('target'), [[5, '5'], [10, '10'], [13, '13']], () => S.target, v => { S.target = v; }); seg($('bot'), [[0, 'Лесен'], [1, 'Среден'], [2, 'Труден']], () => S.bot, v => { S.bot = v; });
+daySeg = seg($('dayseg'), DAYS.map(([a, b]) => [b, a]), () => S.hour, v => setHour(v)); $('hour').oninput = () => { setHour(+$('hour').value); save(); };
+$('bCreate').onclick = () => { snd.initAudio(); openLink('host', newCode()); };
+$('joinF').onsubmit = e => { e.preventDefault(); snd.initAudio(); const c = parseCode($('code').value); if (c) openLink('guest', c); else { $('code').value = ''; $('code').placeholder = 'Кодът е от 5 знака'; $('code').focus(); } };
+$('bBot').onclick = startBot; $('bSet').onclick = () => openPause(); $('bFull').onclick = $('bFull2').onclick = full; $('bBack').onclick = () => leave();
+$('bCopy').onclick = async () => { try { await navigator.clipboard.writeText($('link').value); $('bCopy').textContent = 'Копирано'; } catch { $('link').select(); $('bCopy').textContent = 'Ctrl+C'; } };
+$('link').onfocus = () => $('link').select();
+$('bResume').onclick = () => { if (mode === 'game') grab(); else $('pause').hidden = true; }; $('bLeave').onclick = $('bOut').onclick = () => leave();
+$('bRe').onclick = () => { reMe = true; link?.emit('re'); $('bRe').disabled = true; $('bRe').textContent = kind === 'bot' ? 'Реванш' : 'Чакам другия…'; grab(); };
+
+function fromHash() { const c = /^#g-[a-z0-9]{5}$/.test(location.hash) && location.hash.slice(3); if (!c || c === code) return; let host = false; try { host = sessionStorage.getItem('duel-host') === c; } catch { /* гост */ } openLink(host ? 'host' : 'guest', c); }
+addEventListener('hashchange', fromHash);
+
+applyQuality(); setHour(S.hour); snd.setVolume(S.volume); ['dot', 'dotColor'].forEach(applySetting); drawGuns(); respawn0(); fromHash(); frame(); $('load').remove();
+function respawn0() { me.mag = WEAPONS.map(w => w.mag); me.res = WEAPONS.map(w => w.reserve); }
+window.__duel = { me, M, get opp() { return opp; }, get link() { return link; }, cam, S, setHour, select, scene, gl, get mode() { return mode; } };   // за тестове
