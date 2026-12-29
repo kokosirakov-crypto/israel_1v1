@@ -12,6 +12,6 @@
 - Картата е в `js/map.js` (`LAYOUT`), оръжията са в `js/weapons.js`, способностите са в `js/abilities.js`, героят е в `js/heroes.js` и `js/models.js`, ботът е в `js/bot.js`, протоколът е в `js/net.js`.
 
 Библиотеки: Three.js 0.180 и PeerJS 1.5.5 (MIT), в `js/vendor`.
-Звуци: The Free Firearm Sound Library и RPG Audio от Kenney (CC0, обществено достояние), в `sounds`. Музиката е „Хава Нагила“ (народна мелодия) в собствен аранжимент. Подробности: `sounds/LICENSE.txt`.
+Звуци: The Free Firearm Sound Library и RPG Audio от Kenney (CC0, обществено достояние), в `sounds`. Подробности: `sounds/LICENSE.txt`.
 
 Пародия. Героите са карикатури.

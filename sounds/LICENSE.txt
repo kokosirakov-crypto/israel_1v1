@@ -11,8 +11,4 @@ pistol*.wav  Walther PPQ      The Free Firearm Sound Library (filtered here to s
 step*.wav    footstep00-09    RPG Audio by Kenney
   https://kenney.nl/assets/rpg-audio
 
-hava-nagila.mp3  Traditional Hasidic melody (Hava Nagila), instrumental, no lyrics.
-  Arranged and rendered for this game with FluidSynth and the FluidR3 GM soundfont
-  (Copyright Frank Wen, MIT license).
-
 Changes to the recordings: mixed to mono, trimmed, filtered and set to an even loudness.

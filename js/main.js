@@ -89,7 +89,7 @@ function guestMatch(m) {
 
 /* ---------- влизане и излизане ---------- */
 function begin(k, team) {
-  kind = k; mode = 'game'; me.team = team; vms[team].setSkin(S.skin); heroes[1 - team].setSkin(k === 'bot' ? (S.skin + 1 + (Math.random() * 2 | 0)) % 3 : 0); me.w = 0; document.body.classList.remove('menu'); music(); vms.forEach((v, i) => { v.root.visible = i === team; }); setNames();
+  kind = k; mode = 'game'; me.team = team; vms[team].setSkin(S.skin); heroes[1 - team].setSkin(k === 'bot' ? (S.skin + 1 + (Math.random() * 2 | 0)) % 3 : 0); me.w = 0; document.body.classList.remove('menu'); vms.forEach((v, i) => { v.root.visible = i === team; }); setNames();
   heroes[team].root.visible = false; heroes[1 - team].root.visible = true; feed.replaceChildren(); $('note').textContent = ''; $('chat').hidden = k !== 'net'; $('chatLog').replaceChildren(); if (k === 'net') addChat(-1, 'Press Enter to chat');
 }
 function setNames(o) { names[me.team] = myName(); if (o) names[1 - me.team] = String(o).slice(0, 14) || 'Opponent'; $('nameR').textContent = names[0]; $('nameB').textContent = names[1]; }
@@ -113,7 +113,7 @@ function openLink(role, c) {
   link.start(role, c);
 }
 function leave(quiet) {
-  pausedAt = 0; link?.close(); link = null; opp = null; kind = null; M.phase = 'idle'; M.rid = 0; mode = 'menu'; closeChat(); $('chatI').value = ''; $('chat').hidden = true; $('chat').classList.remove('over'); release(); document.body.classList.add('menu'); music(); $('pause').hidden = $('over').hidden = true; $('pMain').hidden = false; $('pWait').hidden = true; vms.forEach(v => { v.root.visible = false; }); heroes.forEach(h => { h.root.visible = true; h.dead = 0; }); $('hurt').style.opacity = $('scope').style.opacity = 0;
+  pausedAt = 0; link?.close(); link = null; opp = null; kind = null; M.phase = 'idle'; M.rid = 0; mode = 'menu'; closeChat(); $('chatI').value = ''; $('chat').hidden = true; $('chat').classList.remove('over'); release(); document.body.classList.add('menu'); $('pause').hidden = $('over').hidden = true; $('pMain').hidden = false; $('pWait').hidden = true; vms.forEach(v => { v.root.visible = false; }); heroes.forEach(h => { h.root.visible = true; h.dead = 0; }); $('hurt').style.opacity = $('scope').style.opacity = 0;
   if (!quiet && location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch { location.hash = ''; }
 }
 const shareLink = c => (inClaude() && SHARE_URL ? SHARE_URL : location.href.split('#')[0]) + '#g-' + c;
@@ -342,7 +342,7 @@ async function full() { try { if (document.fullscreenElement) await document.exi
 
 /* ---------- менюта ---------- */
 function seg(el, opts, get, set, sw) { const draw = () => el.replaceChildren(...opts.map(([v, l]) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', get() === v); if (sw) { b.className = 'sw'; b.style.backgroundColor = v; b.setAttribute('aria-label', l); b.title = l; } else b.textContent = l; b.onclick = () => { set(v); save(); draw(); }; return b; })); draw(); return draw; }
-function applySetting(k) { if (k === 'quality') applyQuality(); if (k === 'volume') snd.setVolume(S.volume); if (k === 'music' || k === 'musicIn') music(); if (['dot', 'dotColor', 'cross', 'crossW'].includes(k)) { const d = $('dot').style; d.width = d.height = S.dot + 'px'; d.background = S.dotColor; const c = $('cross').style; c.setProperty('--l', S.cross + S.crossW % 2 + 'px'); c.setProperty('--w', S.crossW + 'px'); c.setProperty('--c', S.dotColor); } if (k === 'fps' || k === 'vsync') nextR = 0; }
+function applySetting(k) { if (k === 'quality') applyQuality(); if (k === 'volume') snd.setVolume(S.volume); if (['dot', 'dotColor', 'cross', 'crossW'].includes(k)) { const d = $('dot').style; d.width = d.height = S.dot + 'px'; d.background = S.dotColor; const c = $('cross').style; c.setProperty('--l', S.cross + S.crossW % 2 + 'px'); c.setProperty('--w', S.crossW + 'px'); c.setProperty('--c', S.dotColor); } if (k === 'fps' || k === 'vsync') nextR = 0; }
 function drawFields() {
   const F = [...FIELDS]; F.push({ t: 'Map' }, { k: 'hour', l: 'Time', min: 0, max: 24, step: .25, f: hh }, { day: 1 });
   $('fields').replaceChildren(...F.map(f => {
@@ -353,9 +353,6 @@ function drawFields() {
   }));
 }
 function hh(v) { v %= 24; return `${v | 0}:${String(Math.round((v % 1) * 60)).padStart(2, '0')}`; }
-// в мача музиката е по-тиха, за да се чуват стъпките
-function music() { snd.setMusic(S.musicIn === 'off' || (S.musicIn === 'menu' && mode === 'game') ? 0 : S.music * (mode === 'game' ? .6 : 1)); $('bMus').textContent = S.musicIn === 'off' || !S.music ? 'Music is off' : 'Music is on'; }
-$('bMus').onclick = () => { if (S.musicIn === 'off' || !S.music) { S.musicIn = 'all'; S.music ||= .5; } else S.musicIn = 'off'; music(); save(); };
 // точка от менюто отваря своя ред и затваря останалите
 const items = [...document.querySelectorAll('.mi[aria-controls]')]; for (const m of items) m.onclick = () => { const open = m.getAttribute('aria-expanded') !== 'true'; for (const q of items) { q.setAttribute('aria-expanded', q === m && open); $(q.getAttribute('aria-controls')).hidden = !(q === m && open); } if (open) { const s = $(m.getAttribute('aria-controls')); s.querySelector('input')?.focus(); s.scrollIntoView({ block: 'nearest' }); } };
 // браузърът пуска звук чак след първия клик или клавиш
@@ -380,6 +377,6 @@ function fromHash() { const c = /^#g-[a-z0-9]{5}$/.test(location.hash) && locati
 }
 addEventListener('hashchange', fromHash);
 
-applyQuality(); setHour(S.hour); snd.setVolume(S.volume); music(); ['dot', 'dotColor'].forEach(applySetting); drawGuns(); respawn0(); fromHash(); frame(); $('load').remove();
+applyQuality(); setHour(S.hour); snd.setVolume(S.volume); ['dot', 'dotColor'].forEach(applySetting); drawGuns(); respawn0(); fromHash(); frame(); $('load').remove();
 function respawn0() { me.mag = WEAPONS.map(w => w.mag); me.res = WEAPONS.map(w => w.reserve); }
-window.__duel = { castDome, rockets, domes, heroes, takeHit, music: snd.musicInfo, me, M, get opp() { return opp; }, get link() { return link; }, cam, S, setHour, select, scene, gl, get mode() { return mode; } };   // за тестове
+window.__duel = { castDome, rockets, domes, heroes, takeHit, me, M, get opp() { return opp; }, get link() { return link; }, cam, S, setHour, select, scene, gl, get mode() { return mode; } };   // за тестове
