@@ -2,7 +2,8 @@
 import * as THREE from './vendor/three.module.min.js';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 
-export const TEAM = [{ name: 'Червен', main: '#e2313c', dark: '#7d1822', glow: '#ff7a6b' }, { name: 'Син', main: '#2a6ff0', dark: '#163a86', glow: '#6fc3ff' }];
+export const cadence = v => 3 + v * 1.2;   // ход на краката (рад/с, една крачка е π); по него вървят и звуците на стъпките
+export const TEAM = [{ name: 'Red', main: '#e2313c', dark: '#7d1822', glow: '#ff7a6b' }, { name: 'Blue', main: '#2a6ff0', dark: '#163a86', glow: '#6fc3ff' }];
 
 const std = (color, rough = 0.55, metal = 0.15, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...o });
 const G = { black: () => std('#24262d', .6), gun: () => std('#3a3e48', .45, .35), steel: () => std('#c6cad1', .35, .3), dark: () => std('#17191f', .7), lens: () => new THREE.MeshBasicMaterial({ color: '#7fd4ff', transparent: true, opacity: 0.07, depthWrite: false }) };
@@ -143,7 +144,7 @@ export class Character {
     this.guns = [0, 1, 2, 3].map(i => { const w = buildWeapon(i, T.main); w.g.visible = false; if (i === 2) w.g.position.z = -.12; if (i === 3) { w.g.position.set(.1, -.06, -.06); } this.gun.add(w.g); return w; });
     this.arms = [1, -1].map(s => ({ s, up: cap(.066, .24, main, .08), lo: cap(.052, .23, dark, .064), hand: put(this.body, rb(.075, .085, .085, .025), boot), pad: put(this.body, rb(.085, .09, .085, .025), light) }));
     this.legs = [1, -1].map(s => { const f = new THREE.Group(); this.body.add(f); put(f, rb(.1, .09, .25, .035), boot, 0, .045, -.04); put(f, rb(.105, .02, .26, .008), light, 0, .012, -.04); put(f, new THREE.CylinderGeometry(.075, .072, .15, 14), boot, 0, .13, .01); put(f, rb(.1, .2, .05, .02), main, 0, .24, -.06, .1); return { s, up: cap(.082, .4, dark, .112), lo: cap(.062, .36, dark, .084), foot: f, pad: put(this.body, rb(.14, .16, .09, .035), light) }; });
-    this.ph = 0; this.dead = 0; this.w = -1; this.kick = 0; this.air = 0; this.root.traverse(o => { o.frustumCulled = false; });
+    this.ph = 0; this.dead = 0; this.w = -1; this.kick = 0; this.air = 0; this.step = -1; this.root.traverse(o => { o.frustumCulled = false; });
   }
   // p: {x,y,z,yaw,pitch,crouch,weapon,vx,vz,ground,alive,reload}
   update(p, dt) {
@@ -153,8 +154,10 @@ export class Character {
     const e = this.dead * this.dead * (3 - 2 * this.dead); this.body.rotation.x = e * 1.45; this.body.position.set(0, e * .14, e * .1); this.body.rotation.z = e * .25;
     if (p.weapon !== this.w) { this.w = p.weapon; this.guns.forEach((g, i) => { g.g.visible = i === p.weapon; }); }
     const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw), lx = (p.vx || 0) * cy - (p.vz || 0) * sy, lz = (p.vx || 0) * sy + (p.vz || 0) * cy, sp = Math.hypot(lx, lz);
-    this.ph += dt * (sp > .2 ? 4.2 + sp * 1.55 : 0); const mv = Math.min(1, sp / 2.5) * (1 - this.air) * (1 - this.dead);
-    const hip = .92 - .42 * c + Math.cos(this.ph * 2) * .02 * mv, pit = p.pitch * (1 - this.dead), run = Math.min(1, sp / 6);
+    const half = Math.floor(this.ph / Math.PI); this.ph += dt * (sp > .2 ? cadence(sp) : 0);
+    const now = Math.floor(this.ph / Math.PI); this.step = now !== half && p.ground ? (now % 2 ? 0 : 1) : -1;   // кой крак току-що докосна пода: 0 ляв, 1 десен
+    const mv = Math.min(1, sp / 2.5) * (1 - this.air) * (1 - this.dead);
+    const hip = .92 - .42 * c - Math.cos(this.ph) ** 2 * .038 * mv, pit = p.pitch * (1 - this.dead), run = Math.min(1, sp / 6);
     this.torso.position.set(0, hip, .02 * c); this.torso.rotation.set(-.1 - .22 * c - run * .1 * (lz < 0 ? 1 : -.4) + pit * .3, 0, -lx * .012);
     this.head.rotation.x = pit * .55 - this.torso.rotation.x * .8 + pit * .15;
     this.gun.rotation.set(pit - this.torso.rotation.x + (p.reload ? -.45 : 0) + this.kick * .12, 0, p.reload ? .35 : 0); this.gun.position.z = -.3 + this.kick * .05 + (p.weapon === 0 ? .06 : 0); this.gun.position.y = .4 + pit * .08;
@@ -165,7 +168,7 @@ export class Character {
       const Q = A.s > 0 ? toBody(0, -.045, .02) : W.gripL ? toBody(...W.gripL) : v(-.17, .3, -.3).applyMatrix4(this.torso.matrix);
       const E = bend(S, Q, .27, .27, v(A.s * .7, -1, .25), md); A.pad.position.copy(E); span(A.up, S, E); span(A.lo, E, Q); A.hand.position.copy(Q); A.hand.rotation.x = this.torso.rotation.x + this.gun.rotation.x;
     }
-    const dx = sp > .1 ? lx / sp : 0, dz = sp > .1 ? lz / sp : 0, st = Math.min(.36, .1 + sp * .045) * mv;
+    const dx = sp > .1 ? lx / sp : 0, dz = sp > .1 ? lz / sp : 0, st = Math.min(.38, .1 + sp * .052) * mv;
     for (const L of this.legs) {
       const a = this.ph + (L.s > 0 ? 0 : Math.PI), H = v(L.s * .105, hip - .03, .01), ac = this.air;
       const F = v(L.s * (.12 + .03 * c) + dx * Math.cos(a) * st, .09 + Math.max(0, -Math.sin(a)) * .17 * mv + ac * .16, (L.s > 0 ? -.06 : .1) * (1 - mv) * (1 + c * 1.6) + dz * Math.cos(a) * st + ac * .1 * L.s);

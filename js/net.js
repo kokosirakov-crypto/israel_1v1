@@ -14,7 +14,7 @@ class PeerTransport {
   async start(role, code) {
     this.role = role; this.code = code;
     if (!window.Peer) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = new URL('./vendor/peerjs.min.js', import.meta.url); s.onload = res; s.onerror = rej; document.head.append(s); }).catch(() => {});
-    if (this.dead) return; if (!window.Peer) return this.cb.error('Мрежовият модул не се зареди. Презареди страницата.');
+    if (this.dead) return; if (!window.Peer) return this.cb.error('The network module did not load. Reload the page.');
     const opt = window.DUEL_PEER || undefined;       // собствен сървър за запознаване, ако има такъв
     const p = this.peer = role === 'host' ? new window.Peer(PREFIX + code, opt) : new window.Peer(opt);
     p.on('open', () => { this.cb.ready(); if (role === 'guest') this.dial(); });
@@ -22,17 +22,17 @@ class PeerTransport {
     p.on('disconnected', () => { if (!this.dead) setTimeout(() => { if (!this.dead && !p.destroyed && p.disconnected) p.reconnect(); }, 1500); });
     p.on('error', e => {
       if (this.dead) return;
-      if (e.type === 'peer-unavailable') { this.cb.status('Домакинът още не е в играта. Опитвам пак…'); this.retry(() => this.dial()); }
-      else if (e.type === 'unavailable-id') { p.destroy(); if (++this.tries > 8) this.cb.error('Този код е зает. Създай нова игра.'); else this.retry(() => this.start(role, code)); }
-      else if (/network|server|socket/.test(e.type)) { this.cb.status('Няма връзка със сървъра за запознаване. Опитвам пак…'); if (!this.conn?.open) { p.destroy(); this.retry(() => this.start(role, code)); } }
-      else if (e.type === 'browser-incompatible') this.cb.error('Този браузър не поддържа WebRTC. Пробвай с Chrome, Edge или Firefox.');
+      if (e.type === 'peer-unavailable') { this.cb.status('The host is not in the game yet. Trying again…'); this.retry(() => this.dial()); }
+      else if (e.type === 'unavailable-id') { p.destroy(); if (++this.tries > 8) this.cb.error('This code is taken. Create a new game.'); else this.retry(() => this.start(role, code)); }
+      else if (/network|server|socket/.test(e.type)) { this.cb.status('Can’t reach the matchmaking server. Trying again…'); if (!this.conn?.open) { p.destroy(); this.retry(() => this.start(role, code)); } }
+      else if (e.type === 'browser-incompatible') this.cb.error('This browser does not support WebRTC. Try Chrome, Edge or Firefox.');
     });
   }
   retry(f) { clearTimeout(this.rt); this.rt = setTimeout(() => { if (!this.dead) f(); }, 2500); }
   dial() { if (this.dead || this.conn?.open) return; const c = this.peer.connect(PREFIX + this.code, { reliable: false, serialization: 'json' }); this.wire(c); clearTimeout(this.dt); this.dt = setTimeout(() => { if (!this.dead && !c.open) { c.close(); this.dial(); } }, 12000); }
   wire(c) {
     this.conn = c; c.on('open', () => { this.last = now(); this.cb.up(); });
-    c.on('data', d => { if (c !== this.conn) return; if (d?.full) { this.cb.error('В тази игра вече има двама играчи.'); return; } this.last = now(); this.cb.packet(d); });
+    c.on('data', d => { if (c !== this.conn) return; if (d?.full) { this.cb.error('This game already has two players.'); return; } this.last = now(); this.cb.packet(d); });
     c.on('close', () => { if (c !== this.conn || this.dead) return; this.conn = null; this.cb.down(); if (this.role === 'guest') this.retry(() => this.dial()); });
   }
   send(p) { if (this.conn?.open && (this.conn.dataChannel?.bufferedAmount || 0) < 60000) this.conn.send(p); }
@@ -43,10 +43,10 @@ class RoomTransport {
   constructor(cb) { this.cb = cb; this.opp = null; this.dead = false; this.pkt = null; }
   async start(role, code) {
     this.role = role; this.code = code;
-    const slow = setTimeout(() => this.cb.status('Свързване…'), 1500);
+    const slow = setTimeout(() => this.cb.status('Connecting…'), 1500);
     const room = this.room = await window.claude.use('room').catch(() => null); clearTimeout(slow); if (this.dead) return;
-    if (!room) return this.cb.error('Тук връзката между играчи работи само за хора, влезли в Claude и поканени в страницата.');
-    const fail = () => { if (!this.dead) this.cb.error('Тук връзката между играчи работи само за хора, влезли в Claude и поканени в страницата.'); };
+    if (!room) return this.cb.error('Here, players can connect only if they are signed in to Claude and invited to this page.');
+    const fail = () => { if (!this.dead) this.cb.error('Here, players can connect only if they are signed in to Claude and invited to this page.'); };
     this.push(); this.off = room.onPeers(ch => this.peers(ch), fail);
     this.offC = room.onConnection(c => { if (c) this.cb.ready(); }, fail);
   }
@@ -57,7 +57,7 @@ class RoomTransport {
     if (this.opp && !o) { this.opp = null; this.up = false; this.push(); this.cb.down(); }
     if (!o) {
       o = this.role === 'host' ? mine[0] : mine.find(p => me && key(p).to === me.peer);
-      if (!o) { if (this.role === 'guest') { if (mine.some(p => key(p).to && me && key(p).to !== me.peer)) this.cb.status('В тази игра вече има двама играчи. Изчаквам място…'); else this.cb.status('Чакам домакина на играта…'); } return; }
+      if (!o) { if (this.role === 'guest') { if (mine.some(p => key(p).to && me && key(p).to !== me.peer)) this.cb.status('This game already has two players. Waiting for a free spot…'); else this.cb.status('Waiting for the host…'); } return; }
       this.opp = o.peer; this.push();
     }
     if (!this.up && key(o).to === me?.peer) { this.up = true; this.cb.up(); }

@@ -1,0 +1,14 @@
+All sounds in this folder are CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+They are free for any use and need no credit. Thanks to the authors anyway:
+
+rifle*.wav   AR-15            The Free Firearm Sound Library
+smg*.wav     Carl Gustav m/45 The Free Firearm Sound Library
+pistol*.wav  Walther PPQ      The Free Firearm Sound Library (filtered here to sound suppressed)
+  Recorded by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney.
+  https://opengameart.org/content/the-free-firearm-sound-library
+  (single shots taken from https://github.com/blkpanfa/sidekick-sounds)
+
+step*.wav    footstep00-09    RPG Audio by Kenney
+  https://kenney.nl/assets/rpg-audio
+
+Changes: mixed to mono, trimmed, filtered and set to an even loudness.
